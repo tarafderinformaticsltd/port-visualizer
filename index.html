@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Port Visualizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem('pa-mode')==='dark')document.documentElement.dataset.mode='dark'}catch(e){}</script>
+<style>
+/* Layout: sticky header with view tabs, one view at a time, slide-over detail drawer. */
+:root{
+  --bg:#f8f9fb; --surface:#ffffff; --solid:#ffffff; --sunk:#f3f4f8;
+  --ink:#0f1530; --mute:#4b5670; --line:#e4e7ef; --line2:#cdd2df; --accent:#2b6a66; --accent-bg:#e4f2f0; --accent2:#c2410c; --accent2-bg:#fff0e3; --grid:rgba(15,23,42,.055);
+  --cyan:#0e7490; --cyan-bg:#e0f6fb; --em:#047857; --em-bg:#ddf7ec; --amb:#a14b07; --amb-bg:#fdf0d5; --rose:#be123c; --rose-bg:#ffe4e9;
+  --code:#0f172a; --code-ink:#e2e8f0; --shadow:0 1px 2px rgba(15,23,42,.05),0 8px 24px -14px rgba(15,23,42,.18);
+  --ui:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  /* primary teal, secondary orange */
+  --fill:#2f6462; --fill-grad:linear-gradient(135deg,#2a5c5a 0%,#3c7f79 100%);
+  --grad:linear-gradient(110deg,#214f4e 0%,#2f6462 32%,#4e9891 74%,#3d807a 100%);
+  --sec-fill:#c2410c; --sec-grad:linear-gradient(90deg,#e35913,#f9a322);
+  color-scheme:light;
+}
+:root[data-mode="dark"]{
+  --bg:#0b0f19; --surface:#121a2b; --solid:#121a2b; --sunk:#0f1626;
+  --ink:#e6edf7; --mute:#93a2bb; --line:#222d44; --line2:#334361; --accent:#6cc4ba; --accent-bg:rgba(78,152,145,.2); --accent2:#ffa04d; --accent2-bg:rgba(246,148,28,.16); --grid:rgba(148,163,184,.065);
+  --cyan:#22d3ee; --cyan-bg:rgba(34,211,238,.12); --em:#34d399; --em-bg:rgba(52,211,153,.12); --amb:#fbbf24; --amb-bg:rgba(251,191,36,.12); --rose:#fb7185; --rose-bg:rgba(251,113,133,.13);
+  --code:#060a12; --code-ink:#cfe3f5; --shadow:0 1px 2px rgba(0,0,0,.4),0 14px 34px -18px rgba(0,0,0,.8);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--ui);min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+header{position:sticky;top:0;z-index:20;background:var(--solid);border-bottom:1px solid var(--line)}
+.bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;min-height:76px}
+.brand{display:flex;align-items:center;gap:13px;font-weight:800;font-size:20px;letter-spacing:-.03em;text-decoration:none;color:var(--ink);white-space:nowrap}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--grad);color:#fff;display:grid;place-items:center}
+.logo svg.i{width:22px;height:22px}
+nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-self:stretch}
+nav a{display:flex;align-items:center;gap:7px;padding:0 13px;color:var(--mute);text-decoration:none;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent;border-top:3px solid transparent}
+nav a:hover{color:var(--accent)}
+nav a[aria-current="page"]{color:var(--accent);background:var(--sec-grad) bottom/100% 3px no-repeat;background-origin:border-box}
+.tools{display:flex;gap:10px;justify-content:flex-end;align-items:center}
+.pill{min-width:19px;padding:0 5px;border-radius:10px;background:var(--accent2-bg);color:var(--accent2);font:700 11px/19px var(--mono);text-align:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 15px;border:1px solid var(--line);border-radius:12px;background:var(--solid);font-weight:700;font-size:13.5px;box-shadow:0 1px 2px rgba(15,23,42,.05);transition:border-color .15s,transform .15s,filter .15s}
+.btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+.btn.primary{background:var(--fill-grad) border-box;border-color:transparent;color:#fff}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.sm{padding:5px 11px;font-size:12.5px;border-radius:10px}
+.quick{border-radius:99px;background:var(--sunk);padding:9px 12px 9px 17px;color:var(--mute);font-weight:600;gap:11px}
+.icon-btn{position:relative;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line);background:var(--solid);color:var(--mute);flex:none}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent)}
+.icon-btn[aria-pressed="true"]{background:var(--accent-bg);color:var(--accent);border-color:var(--accent)}
+.icon-btn .pill{position:absolute;top:-6px;right:-6px;background:var(--sec-fill);color:#fff}
+.icon-btn svg.i{width:19px;height:19px}
+
+main.wrap{padding-top:52px;padding-bottom:70px}
+h1{font-size:clamp(32px,5vw,52px);font-weight:800;letter-spacing:-.04em;line-height:1.1;margin:6px 0 10px;text-wrap:balance}
+.eyebrow{display:flex;align-items:center;gap:11px;font:700 13px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent2)}
+.eyebrow svg.i{width:22px;height:22px}
+.phead{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:28px}
+.phead>div:first-child{flex:1 1 480px;min-width:0}.phead .lead{margin:0}
+h2{font-size:18px;letter-spacing:-.02em;margin:0 0 4px}
+h3{font-size:13px;margin:0 0 10px;font-weight:700}
+.lead{color:var(--mute);margin:0 0 28px;max-width:64ch;font-size:17px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:20px}
+
+.filters{display:flex;flex-direction:column;gap:16px;margin-bottom:26px}
+.flabel{font:700 13px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-right:6px}
+.frow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.search{position:relative;flex:0 1 480px;width:100%}
+.search svg{position:absolute;left:20px;width:19px;height:19px;top:50%;transform:translateY(-50%);color:var(--mute)}
+.input{width:100%;padding:11px 14px;border-radius:14px;border:1px solid var(--line);background:var(--solid)}
+.input:focus{border-color:var(--accent);outline:3px solid var(--accent-bg)}
+.search .input{padding:17px 18px 17px 54px;border-radius:18px;font-size:15.5px;box-shadow:var(--shadow)}
+kbd{font:500 11px var(--mono);border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--mute)}
+.seg{display:inline-flex;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{padding:5px 11px;border-radius:7px;font-weight:600;font-size:12.5px;color:var(--mute);display:inline-flex;gap:6px;align-items:center}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--solid);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.seg button[aria-pressed="true"]{outline:1px solid var(--line2);outline-offset:-1px}
+:root[data-mode="dark"] .seg button[aria-pressed="true"]{background:#2a3957}
+.chips{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chip{padding:8px 18px;border-radius:99px;border:1px solid var(--line);background:var(--solid);font-size:13.5px;font-weight:600;color:var(--mute);transition:.15s}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--fill-grad) border-box;border-color:transparent;color:#fff}
+.chip .mono{font-size:11.5px;opacity:.75;margin-left:5px}
+#stack .chip{padding:5px 12px;font-size:12.5px}
+.count{color:var(--mute);font-size:13px;margin-right:auto}
+
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;font:600 11px/17px var(--mono);white-space:nowrap}
+.badge svg.i{width:12px;height:12px;stroke-width:2.2}
+.T{--c:var(--cyan);--cb:var(--cyan-bg)}.U{--c:var(--amb);--cb:var(--amb-bg)}.B{--c:var(--em);--cb:var(--em-bg)}
+.badge.t{background:var(--cb);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 28%,transparent)}
+.badge.s.E{color:var(--em);background:var(--em-bg)}
+.badge.s.P{--c:var(--amb);color:var(--amb);background:var(--amb-bg)}
+.badge.s.D{color:var(--rose);background:var(--rose-bg)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:32px}
+.card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;cursor:pointer;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-5px);box-shadow:0 22px 40px -22px rgba(47,100,98,.55)}
+.chead{position:relative;overflow:hidden;background:var(--grad);color:#fff;padding:24px 26px 20px;display:flex;flex-direction:column;gap:18px}
+.chead>div{position:relative;z-index:1}
+.chead::after{content:"";position:absolute;right:-30px;bottom:-60px;width:180px;height:160px;background:radial-gradient(closest-side,rgba(120,200,190,.22),transparent);pointer-events:none}
+.ctop{display:flex;justify-content:space-between;align-items:flex-start}
+.tag{padding:6px 14px;border-radius:9px;background:var(--sec-fill);border:1px solid rgba(255,255,255,.28);font:700 12.5px var(--mono)}
+.cicon{width:46px;height:46px;border-radius:13px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);display:grid;place-items:center}
+.cicon svg.i{width:22px;height:22px}
+.over{display:block;font:500 12.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.74)}
+.num{display:block;font:700 38px/1.2 var(--mono);letter-spacing:-.03em;overflow-wrap:anywhere}
+.num.long{font-size:27px;line-height:1.7}
+.cbody{padding:24px 26px 22px;flex:1;display:flex;flex-direction:column;gap:10px}
+.cbody h2{font-size:19px;line-height:1.35;margin:0}
+.cbody p{margin:0;color:var(--mute);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:8px}
+.cfoot{display:flex;gap:10px;padding:18px 26px;border-top:1px solid var(--line);background:var(--sunk)}
+.cfoot .primary{flex:1}
+.cat{font-size:12.5px;color:var(--mute);font-weight:600}
+.star{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line);background:var(--solid);color:var(--mute)}
+.star:hover{border-color:var(--accent);color:var(--accent)}
+.star[aria-pressed="true"]{color:var(--accent2);background:var(--accent2-bg);border-color:var(--accent2)}
+.star[aria-pressed="true"] svg{fill:currentColor}
+.more{display:flex;justify-content:center;gap:10px;margin-top:32px;flex-wrap:wrap}
+
+.tablewrap{overflow-x:auto;padding:0}
+table{width:100%;border-collapse:collapse;min-width:700px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--mute);background:var(--sunk);white-space:nowrap}
+th button{font-weight:700;color:inherit}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--sunk)}
+tbody tr:last-child td{border-bottom:0}
+td .link{font-weight:700;text-align:left}
+td.mono{font-weight:700}
+.empty{padding:36px;text-align:center;color:var(--mute)}
+
+/* spectrum */
+.zones{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.zone{text-align:left;border:1px solid var(--line);border-top:3px solid var(--c);border-radius:12px;background:var(--surface);padding:13px 15px;transition:.15s}
+.zone:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.zone[aria-pressed="true"]{background:var(--cb);border-color:var(--c)}
+.zone b{display:block}.zone .mono{color:var(--c);font-weight:700}.zone small{display:block;color:var(--mute);font-size:12px;margin-top:3px}
+.scroll{overflow-x:auto}
+.scroll svg{display:block;width:100%;min-width:760px;height:auto}
+.spec-bar{cursor:pointer}.spec-bar:hover rect.hit{fill:var(--grid)}
+.spec-bar:focus-visible rect.hit{stroke:var(--cyan)}
+svg text{font-family:var(--mono);fill:var(--mute);font-size:11px}
+.jumps{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.jump{font:600 12px var(--mono);padding:4px 9px;border-radius:7px;border:1px solid var(--line);background:var(--solid)}
+.jump:hover{border-color:var(--accent);color:var(--accent)}
+.readout{min-height:22px;color:var(--mute);font-size:12.5px;margin-top:8px}
+.listing{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:12px}
+.row{display:flex;align-items:center;gap:10px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--solid);text-align:left;min-width:0}
+.row:hover{border-color:var(--accent)}
+.row .mono{font-weight:700;min-width:52px}
+.row span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}.dot.E{background:var(--em)}.dot.P{background:var(--amb)}.dot.D{background:var(--rose)}
+
+/* topology */
+.node rect{fill:var(--solid);stroke:var(--line2);stroke-width:1.3;transition:stroke .15s}
+.node{cursor:pointer}.node:hover rect,.node:focus-visible rect{stroke:var(--accent);stroke-width:2}
+.node text.t1{font:700 13px var(--ui);fill:var(--ink)}
+.node text.t2{font-size:11px}
+.edge{cursor:pointer}
+.edge path.line{fill:none;stroke:var(--ec);stroke-width:2;stroke-dasharray:7 6;animation:flow 1s linear infinite}
+.edge path.hit{fill:none;stroke:transparent;stroke-width:16}
+.edge.E{--ec:var(--em)}.edge.P{--ec:var(--amb)}.edge.D{--ec:var(--rose)}
+.edge circle{fill:var(--ec)}
+.edge .lbl rect{fill:var(--solid);stroke:var(--ec);stroke-width:1}
+.edge .lbl text{fill:var(--ink);font-size:10.5px;font-weight:700}
+.edge:hover path.line{stroke-width:3.5}.edge:hover .lbl rect,.edge:focus-visible .lbl rect{stroke-width:2.5}
+.paused path.line{animation-play-state:paused}.paused .edge circle{display:none}
+.only-plain .edge.E{opacity:.12}
+@keyframes flow{to{stroke-dashoffset:-26}}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:12.5px;align-items:center}
+.legend i{display:inline-block;width:22px;border-top:3px dashed;margin-right:6px;vertical-align:middle}
+
+/* conflicts */
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.two>*{min-width:0}
+.big{font:700 34px var(--mono);padding:10px 16px;max-width:240px}
+.hit-item{border:1px solid var(--line);border-radius:11px;padding:12px 14px;background:var(--solid);margin-top:10px}
+.hit-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hit-top button.link{font-weight:700;margin-right:auto;text-align:left}
+.link:hover{color:var(--accent);text-decoration:underline}
+.verdict{padding:11px 14px;border-radius:10px;margin-top:14px;font-weight:600}
+.verdict.bad{background:var(--amb-bg);color:var(--amb)}.verdict.ok{background:var(--em-bg);color:var(--em)}
+.hbar{display:grid;grid-template-columns:56px 1fr 22px;gap:10px;align-items:center;width:100%;padding:4px 0;text-align:left}
+.hbar i{height:10px;border-radius:3px;background:var(--fill-grad);display:block;transition:opacity .15s}
+.hbar:hover i{background:var(--sec-grad)}.hbar span{font:700 12px var(--mono)}
+
+.code{position:relative;background:var(--code);color:var(--code-ink);border-radius:10px;margin-top:8px;border:1px solid var(--line)}
+.code pre{margin:0;padding:11px 74px 11px 13px;overflow-x:auto;font:12px/1.65 var(--mono);white-space:pre}
+.code button{position:absolute;right:7px;top:7px;font:600 11px var(--ui);color:#cbd5e1;border:1px solid #334155;background:#111b2e;border-radius:6px;padding:3px 9px}
+.code button:hover{border-color:#22d3ee;color:#fff}
+.clabel{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-top:12px}
+.warn{display:flex;gap:10px;padding:11px 13px;border-radius:10px;font-size:13px;margin-top:12px;background:var(--cb);color:var(--c);font-weight:500}
+.warn svg{margin-top:2px}
+.warn.int{--c:var(--rose);--cb:var(--rose-bg)}.warn.lim{--c:var(--amb);--cb:var(--amb-bg)}.warn.pub{--c:var(--em);--cb:var(--em-bg)}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(5,10,20,.45);z-index:40;opacity:0;visibility:hidden;transition:.25s}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--solid);border-left:1px solid var(--line);z-index:41;transform:translateX(102%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s;display:flex;flex-direction:column;box-shadow:-20px 0 50px -20px rgba(0,0,0,.35)}
+.open .scrim{opacity:1;visibility:visible}.open .drawer{transform:none;visibility:visible}
+.dhead{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.dhead .num{font:700 34px/1.1 var(--mono);overflow-wrap:anywhere}
+.dbody{overflow-y:auto;padding:4px 22px 40px;flex:1}
+.dbody section{padding:18px 0;border-bottom:1px solid var(--line)}
+.dbody section:last-child{border:0}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cmp{border:1px solid var(--line);border-radius:11px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:6px;align-items:flex-start;background:var(--sunk);min-width:0}
+.cmp.cur{border:2px solid var(--accent);background:var(--accent-bg)}
+button.cmp:hover{border-color:var(--accent)}
+.cmp .mono{font-size:20px;font-weight:700;overflow-wrap:anywhere}
+.cmp small{color:var(--mute)}
+ul.tips{margin:0;padding-left:18px}ul.tips li{margin-bottom:6px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:9px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:60}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+footer{border-top:1px solid var(--line);padding:18px 0 30px;color:var(--mute);font-size:12.5px}
+
+@media (max-width:1100px){.bar{grid-template-columns:1fr auto;row-gap:0;padding-top:12px}nav{grid-column:1/-1;order:3;height:50px}.quick span,.quick kbd{display:none}.quick{width:44px;height:44px;padding:0;border-radius:12px}}
+@media (max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.zones{grid-template-columns:1fr}main.wrap{padding-top:28px}}
+@media (max-width:460px){.wrap{padding-left:16px;padding-right:16px}.compare{grid-template-columns:1fr}.brand{font-size:17px;gap:9px}.logo,.icon-btn,.quick{width:40px;height:40px}.tools{gap:8px}.grid{gap:20px}.cfoot{padding:14px 16px}.chead,.cbody{padding-left:20px;padding-right:20px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.edge circle{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="wrap bar">
+  <a class="brand" href="#explore"><span class="logo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="15" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M12 9v3M6 15v-3h12v3"/></svg></span>Port Visualizer</a>
+  <nav id="nav" aria-label="Views">
+    <a href="#explore">Ports</a>
+    <a href="#spectrum">Spectrum</a>
+    <a href="#topology">Topology</a>
+    <a href="#conflicts">Conflicts</a>
+    <a href="#firewall">Firewall <span class="pill" id="fwCount">0</span></a>
+  </nav>
+  <div class="tools">
+    <button class="btn quick" id="quick" type="button" aria-label="Search ports"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span><kbd>⌘K</kbd></button>
+    <button class="icon-btn" id="savedBtn" type="button" aria-label="Show saved ports" aria-pressed="false" title="Saved ports"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4V4Z"/></svg></button>
+    <button class="icon-btn" id="theme" type="button"></button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <section id="v-explore">
+    <div class="phead">
+      <div>
+        <div class="eyebrow"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="m8 21 4-5 4 5"/></svg>Port repository</div>
+        <h1>Network Ports Library</h1>
+        <p class="lead" id="lead"></p>
+      </div>
+      <div class="search">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="input" id="q" type="search" placeholder="Search ports or services..." aria-label="Search by port, range or service" autocomplete="off">
+      </div>
+    </div>
+    <div class="filters">
+      <div class="chips" id="fC" role="group" aria-label="Category"></div>
+      <div class="frow">
+        <div class="seg" id="fT" role="group" aria-label="Transport protocol"></div>
+        <div class="seg" id="fS" role="group" aria-label="Security status"></div>
+      </div>
+      <div class="frow">
+        <span class="count" id="count" aria-live="polite"></span>
+        <button class="btn sm" id="reset" type="button" hidden>Clear filters</button>
+        <button class="btn sm" id="csv" type="button">Copy as CSV</button>
+        <div class="seg" id="fV" role="group" aria-label="Layout"></div>
+      </div>
+    </div>
+    <div id="results"></div>
+  </section>
+
+  <section id="v-spectrum" hidden>
+    <div class="eyebrow"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M9 20V4M14 20v-7M19 20V8"/></svg>Port range map</div>
+    <h1>The 65,536 ports</h1>
+    <p class="lead">Bar height shows how many catalogued defaults fall in that slice. Select a zone or a bar to list its services.</p>
+    <div class="zones" id="zones"></div>
+    <div class="panel">
+      <div class="frow" style="margin-bottom:12px">
+        <div class="seg" id="scale" role="group" aria-label="Scale"></div>
+        <input class="input mono" id="locate" inputmode="numeric" placeholder="Locate a port, e.g. 51820" aria-label="Locate a port number" style="max-width:260px">
+      </div>
+      <div class="scroll" id="specSvg"></div>
+      <div class="readout" id="readout" aria-live="polite"></div>
+      <div class="jumps" id="jumps"></div>
+    </div>
+    <div class="panel" style="margin-top:14px"><h2 id="rangeTitle"></h2><div class="listing" id="rangeList"></div></div>
+  </section>
+
+  <section id="v-topology" hidden>
+    <div class="eyebrow"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="m7.4 11 9.2-4M7.4 13l9.2 4"/></svg>Architecture view</div>
+    <h1>How the stack connects</h1>
+    <p class="lead">Arrows point from the client to the listening service. Select a line or a box for ports, commands and hardening advice.</p>
+    <div class="frow" style="margin-bottom:12px">
+      <div class="seg" id="presets" role="group" aria-label="Architecture"></div>
+    </div>
+    <div class="panel">
+      <div class="frow" style="margin-bottom:8px">
+        <div class="legend" style="margin-right:auto"><span style="color:var(--em)"><i></i>Encrypted</span><span style="color:var(--amb)"><i></i>Plaintext</span></div>
+        <button class="btn sm" id="plainOnly" type="button" aria-pressed="false">Highlight plaintext links</button>
+        <button class="btn sm" id="pause" type="button" aria-pressed="false">Pause animation</button>
+        <button class="btn sm primary" id="topoFw" type="button">Add ports to firewall builder</button>
+      </div>
+      <div class="scroll" id="topo"></div>
+    </div>
+    <div class="panel tablewrap" style="margin-top:14px"><table><thead><tr><th>From</th><th>To</th><th>Port</th><th>Transport</th><th>Security</th></tr></thead><tbody id="flows"></tbody></table></div>
+  </section>
+
+  <section id="v-conflicts" hidden>
+    <div class="eyebrow"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4M12 17.2v.1"/></svg>Troubleshooting</div>
+    <h1>Port conflict checker</h1>
+    <p class="lead">Type a port to see every catalogued tool that claims it by default, how to move each one, and how to free the port.</p>
+    <div class="two">
+      <div class="panel">
+        <label class="clabel" for="cport" style="margin:0 0 6px">Port number</label>
+        <input class="input big" id="cport" inputmode="numeric" maxlength="5" value="3000">
+        <div class="jumps" id="cquick"></div>
+        <div id="cout" aria-live="polite"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+        <div class="panel"><h2>Most contested ports</h2><p class="cat" style="margin:0 0 10px">Number of catalogued tools sharing each default</p><div id="contested"></div></div>
+        <div class="panel"><h2>Stack planner</h2><p class="cat" style="margin:0 0 10px">Pick the tools you run on one host. Clashes get a free port.</p><div class="chips" id="stack"></div><div id="stackOut"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-firewall" hidden>
+    <div class="eyebrow"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z"/></svg>Rule generator</div>
+    <h1>Firewall rule builder</h1>
+    <p class="lead">Star ports anywhere in the app, then copy allow rules for your firewall. Review them before running.</p>
+    <div class="two">
+      <div class="panel">
+        <label class="clabel" for="src" style="margin:0 0 6px">Allow traffic from (IP or CIDR, or "any")</label>
+        <input class="input mono" id="src" value="10.0.0.0/8" autocomplete="off">
+        <div class="seg" id="fwTool" role="group" aria-label="Firewall tool" style="margin-top:12px"></div>
+        <div id="fwOut"></div>
+      </div>
+      <div class="panel"><div class="frow"><h2 style="margin-right:auto">Selected ports</h2><button class="btn sm" id="fwClear" type="button">Remove all</button></div><div id="fwList" style="margin-top:10px;display:flex;flex-direction:column;gap:7px"></div></div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap">These are common default ports. Administrators can change them, and defaults differ between versions, so confirm against vendor documentation and the IANA registry before changing production rules.</div></footer>
+</div>
+
+<div id="overlay">
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <div class="dhead" id="dhead"></div>
+    <div class="dbody" id="dbody"></div>
+  </aside>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+/* ---------- Port database ----------
+   P(id, ports, name, category, transport, security, exposure, description, extra)
+   transport: T=TCP, U=UDP, B=TCP/UDP
+   security : E=encrypted/TLS by default, P=plaintext by default, D=deprecated/insecure
+   exposure : pub=normally public, lim=restrict to trusted sources, int=never expose to the internet */
+const CATS = {
+  net:{n:'Core Networking & Security', s:'Networking'},
+  web:{n:'Web, Proxies & APIs', s:'Web & APIs'},
+  db:{n:'Databases & Caching', s:'Databases'},
+  obs:{n:'Monitoring & Observability', s:'Observability'},
+  ops:{n:'DevOps & Orchestration', s:'DevOps'},
+  msg:{n:'Brokers & Streaming', s:'Messaging'},
+  mail:{n:'Email & File Transfer', s:'Mail & Files'}
+};
+const DB = [];
+function P(id, ports, name, cat, t, sec, exp, desc, x){
+  const o = Object.assign({id, ports, name, cat, t, sec, exp, desc}, x || {});
+  if (ports.includes('-')) { o.range = ports.split('-').map(Number); o.nums = []; }
+  else o.nums = ports.split('/').map(Number);
+  o.first = o.range ? o.range[0] : o.nums[0];
+  DB.push(o);
+}
+
+/* Core networking & security */
+P('ssh','22','SSH','net','T','E','lim','Secure remote shell, tunnelling and port forwarding.',{aka:'openssh secure shell',alt:'telnet',probe:'ssh -v -p {p} user@{h}',change:'Port 2222   # /etc/ssh/sshd_config',tips:['Disable password logins (PasswordAuthentication no) and use keys or certificates.','Set PermitRootLogin no and add fail2ban or sshguard.','Reach it through a VPN or bastion host instead of the open internet.']});
+P('telnet','23','Telnet','net','T','D','int','Legacy remote terminal. Sends credentials in clear text.',{alt:'ssh',tips:['Disable the service and use SSH.','If old hardware needs it, isolate it on a management VLAN behind a jump host.']});
+P('whois','43','WHOIS','net','T','P','lim','Domain and IP registration lookups.',{secure:'Use RDAP over HTTPS (443) for registration lookups.'});
+P('tacacs','49','TACACS+','net','T','P','int','Network device authentication and accounting. Body is only obfuscated.',{secure:'Keep on a management network, or use TACACS+ over TLS where your vendor supports it.'});
+P('dns','53','DNS','net','B','P','lim','Name resolution. UDP for most queries, TCP for large answers and zone transfers.',{aka:'bind unbound coredns resolver',alt:'dot',probe:'dig @{h} -p {p} example.com',tips:['Never run an open recursive resolver; it is abused for amplification attacks.','Restrict zone transfers (AXFR) to named secondaries.','Sign authoritative zones with DNSSEC.']});
+P('dot','853','DNS over TLS / QUIC','net','B','E','lim','Encrypted DNS. TCP for DoT, UDP for DoQ.',{aka:'dot doq',alt:'dns',tls:1,probe:'kdig @{h} -p {p} +tls example.com'});
+P('dhcp','67/68','DHCP','net','U','P','int','Automatic IP configuration. Server listens on 67, client on 68.',{aka:'bootp dnsmasq',secure:'Enable DHCP snooping on switches to block rogue servers.',tips:['Keep DHCP inside the LAN; it should never cross an internet edge.','Enable DHCP snooping and port security on access switches.']});
+P('dhcp6','546/547','DHCPv6','net','U','P','int','IPv6 address configuration. Client 546, server 547.',{secure:'Use DHCPv6 Guard and RA Guard on switches.'});
+P('tftp','69','TFTP','net','U','D','int','Unauthenticated file transfer used for PXE boot and device firmware.',{alt:'sftp',tips:['Run only on a provisioning VLAN.','Serve a read-only directory.']});
+P('kerberos','88','Kerberos','net','B','E','int','Ticket-based authentication used by Active Directory and MIT KDCs.',{aka:'kdc active directory'});
+P('rpcbind','111','rpcbind / Portmapper','net','B','P','int','Maps ONC RPC programs to ports. Used by NFSv3.',{probe:'rpcinfo -p {h}',tips:['Block from the internet; it leaks service lists and enables UDP amplification.','Move to NFSv4, which only needs 2049.']});
+P('ntp','123','NTP','net','U','P','lim','Clock synchronisation.',{aka:'chrony ntpd time',alt:'ntske',probe:'ntpdate -q {h}',tips:['Disable monlist and mode 6/7 queries from outside.','Use Network Time Security (NTS) with chrony where possible.']});
+P('ntske','4460','NTS Key Exchange','net','T','E','lim','TLS key exchange that authenticates NTP (RFC 8915).',{alt:'ntp',tls:1});
+P('netbios','137/138/139','NetBIOS','net','B','D','int','Legacy Windows name, datagram and session services.',{alt:'smb',tips:['Disable NetBIOS over TCP/IP where nothing depends on it.','Never allow it across a network boundary.']});
+P('snmp','161/162','SNMP','net','U','P','int','Device monitoring on 161 and traps on 162. v1 and v2c send community strings in clear text.',{alt:'snmptls',probe:'snmpwalk -v3 -l authPriv -u USER -a SHA -A AUTHPASS -x AES -X PRIVPASS {h}',tips:['Use SNMPv3 with authPriv.','Remove the public and private community strings.','Allow queries only from your monitoring servers.']});
+P('snmptls','10161/10162','SNMP over TLS / DTLS','net','B','E','int','SNMPv3 transport security model over TLS or DTLS.',{alt:'snmp'});
+P('bgp','179','BGP','net','T','P','lim','Routing between autonomous systems.',{secure:'Use TCP-AO or MD5 session authentication, prefix filters and RPKI.',tips:['Accept sessions only from configured peer addresses.','Apply prefix filters, max-prefix limits and RPKI validation.']});
+P('ldap','389','LDAP','net','B','P','int','Directory queries and authentication. Can upgrade with StartTLS.',{aka:'openldap active directory',alt:'ldaps',starttls:'ldap',probe:'ldapsearch -x -H ldap://{h}:{p} -b "" -s base',tips:['Require StartTLS or move clients to LDAPS.','Disable anonymous binds.','Block UDP 389 from the internet (CLDAP amplification).']});
+P('ldaps','636','LDAPS','net','T','E','int','LDAP inside TLS.',{alt:'ldap',tls:1,probe:'ldapsearch -x -H ldaps://{h}:{p} -b "" -s base'});
+P('adgc','3268/3269','AD Global Catalog','net','T','P','int','Forest-wide Active Directory search. 3268 is LDAP, 3269 is TLS.',{secure:'Point clients at 3269 (TLS).'});
+P('ike','500/4500','IPsec IKE / NAT-T','net','U','E','pub','IPsec key exchange (500) and NAT traversal (4500).',{aka:'strongswan ipsec vpn',tips:['Use IKEv2 with certificates; avoid aggressive mode and weak PSKs.']});
+P('syslog','514','Syslog','net','U','P','int','Log forwarding without encryption or delivery guarantees.',{alt:'syslogtls'});
+P('syslogtls','6514','Syslog over TLS','net','T','E','int','Encrypted, reliable log forwarding (RFC 5425).',{alt:'syslog',tls:1});
+P('rsh','512/513/514','rexec / rlogin / rsh','net','T','D','int','Berkeley r-services. Trust-based and unencrypted.',{alt:'ssh'});
+P('socks','1080','SOCKS Proxy','net','T','P','int','Generic TCP/UDP proxy protocol.',{aka:'socks5 dante',secure:'Require authentication and tunnel it over SSH or a VPN.',tips:['Open SOCKS proxies are found and abused within hours.']});
+P('openvpn','1194','OpenVPN','net','B','E','pub','TLS-based VPN. UDP by default, TCP optional.',{aka:'vpn',change:'port 1195   # server.conf',tips:['Enable tls-crypt to hide and protect the handshake.','Use certificates plus MFA, and revoke with a CRL.']});
+P('wireguard','51820','WireGuard','net','U','E','pub','Modern VPN using Curve25519 keys. 51820 is the conventional port.',{aka:'vpn wg',probe:'sudo wg show',change:'ListenPort = 51821   # wg0.conf',tips:['Keep private keys mode 600 and rotate peers that leave.','Keep AllowedIPs as narrow as the peer needs.']});
+P('l2tp','1701','L2TP','net','U','P','lim','Layer 2 tunnelling. Has no encryption of its own.',{alt:'ike'});
+P('pptp','1723','PPTP','net','T','D','int','Obsolete VPN with broken MS-CHAPv2 authentication.',{alt:'wireguard'});
+P('radius','1812/1813','RADIUS','net','U','P','int','Authentication (1812) and accounting (1813) for Wi-Fi and VPN.',{aka:'freeradius',alt:'radsec',tips:['Restrict to known network access servers.','Require Message-Authenticator (mitigates Blast-RADIUS).']});
+P('radsec','2083','RadSec','net','T','E','int','RADIUS over TLS.',{alt:'radius',tls:1});
+P('ssdp','1900','SSDP / UPnP','net','U','P','int','Device discovery on local networks.',{secure:'Disable UPnP on edge routers.'});
+P('rdp','3389','RDP','net','B','E','int','Windows Remote Desktop.',{aka:'remote desktop xrdp',tips:['Never publish to the internet; use RD Gateway or a VPN.','Require Network Level Authentication and MFA.','Set account lockout against brute force.']});
+P('mdns','5353','mDNS','net','U','P','int','Zero-configuration name resolution (Bonjour, Avahi).',{secure:'Keep it link-local; disable on servers that do not need it.'});
+P('vnc','5900','VNC','net','T','P','int','Remote framebuffer desktop sharing.',{alt:'ssh',change:'vncserver :1   # listens on 5901',tips:['Tunnel over SSH: ssh -L 5900:localhost:5900 user@host.','Never leave a session without a password.']});
+P('winrm','5985','WinRM (HTTP)','net','T','P','int','Windows Remote Management over HTTP. Domain auth adds message encryption.',{alt:'winrms'});
+P('winrms','5986','WinRM (HTTPS)','net','T','E','int','Windows Remote Management over TLS.',{alt:'winrm',tls:1});
+
+/* Web, proxies & APIs */
+P('http','80','HTTP','web','T','P','pub','Unencrypted web traffic. Mostly used to redirect to HTTPS.',{aka:'nginx apache caddy traefik haproxy web',alt:'https',probe:'curl -I http://{h}:{p}',change:'listen 8081;   # nginx',tips:['Redirect everything to HTTPS and send HSTS from the TLS side.','Keep it open only for redirects and ACME HTTP-01 challenges.']});
+P('https','443','HTTPS / HTTP/3','web','B','E','pub','Web traffic over TLS. UDP 443 carries HTTP/3 (QUIC).',{aka:'nginx apache caddy traefik haproxy tls quic ssl',alt:'http',tls:1,probe:'curl -vI https://{h}:{p}',change:'listen 8443 ssl;   # nginx',tips:['Allow TLS 1.2 and 1.3 only, and automate certificate renewal.','Add HSTS, rate limiting and a WAF for public apps.']});
+P('npm','81','Nginx Proxy Manager Admin','web','T','P','int','Administration UI of Nginx Proxy Manager.',{aka:'npm proxy manager',secure:'Publish the UI through the proxy itself on HTTPS, or bind to localhost.',change:'ports: ["8181:81"]',tips:['Change the default admin credentials immediately.']});
+P('squid','3128','Squid Proxy','web','T','P','int','Forward and caching HTTP proxy.',{change:'http_port 3129',tips:['Define ACLs; an open proxy will be abused.']});
+P('caddyadmin','2019','Caddy Admin API','web','T','P','int','Live configuration API. Bound to localhost by default.',{aka:'caddy',probe:'curl http://{h}:{p}/config/',change:'{ admin localhost:2020 }',tips:['Keep it on localhost or a Unix socket; it can rewrite the whole server config.']});
+P('httpalt','8080','HTTP Alternate','web','T','P','lim','Common unprivileged HTTP port for proxies and app servers.',{aka:'webpack spring boot proxy',alt:'httpsalt',probe:'curl -I http://{h}:{p}',change:'SERVER_PORT=8090   # Spring Boot'});
+P('tomcat','8080','Apache Tomcat','web','T','P','lim','Java servlet container HTTP connector.',{aka:'java',alt:'httpsalt',change:'<Connector port="8090" .../>   <!-- server.xml -->',tips:['Remove the sample apps and lock down the Manager application.']});
+P('ajp','8009','Tomcat AJP','web','T','P','int','Binary connector between a front web server and Tomcat.',{secure:'Disable AJP if unused; otherwise bind to localhost and set a secret (Ghostcat).'});
+P('jenkins','8080','Jenkins','ops','T','P','lim','CI/CD controller web UI.',{aka:'ci',alt:'httpsalt',change:'--httpPort=8090',tips:['Enable authentication and disable builds on the controller.','Patch plugins regularly.']});
+P('traefik','8080','Traefik Dashboard / API','web','T','P','int','Traefik internal "traefik" entrypoint in insecure API mode.',{aka:'proxy ingress',probe:'curl http://{h}:{p}/api/rawdata',change:'--entrypoints.traefik.address=:8090',tips:['Never use api.insecure=true in production; route the dashboard over HTTPS with auth.']});
+P('traefikm','8082','Traefik Metrics / Ping','web','T','P','int','Frequently used for a custom metrics or ping entrypoint. Not a built-in default.',{aka:'traefik',change:'--entrypoints.metrics.address=:8083'});
+P('httpsalt','8443','HTTPS Alternate','web','T','E','lim','Unprivileged TLS port for app servers and admin consoles.',{aka:'tomcat tls plesk',alt:'httpalt',tls:1,probe:'curl -vkI https://{h}:{p}'});
+P('nodedev','3000','Node.js / React / Next.js Dev','web','T','P','int','Default for Express samples, Next.js, Create React App and Rails.',{aka:'express nextjs rails nuxt remix',probe:'curl -I http://{h}:{p}',change:'PORT=3001 npm run dev   # or: next dev -p 3001',tips:['Dev servers are not hardened; bind to 127.0.0.1.','Put a reverse proxy with TLS in front of production apps.']});
+P('apollo','4000','GraphQL (Apollo Server)','web','T','P','lim','Default of Apollo Server standalone. Also Phoenix.',{aka:'graphql phoenix elixir',change:'startStandaloneServer(server, { listen: { port: 4001 } })',tips:['Disable introspection in production and limit query depth and cost.']});
+P('angular','4200','Angular Dev Server','web','T','P','int','ng serve default.',{change:'ng serve --port 4300'});
+P('astro','4321','Astro Dev Server','web','T','P','int','astro dev default.',{change:'astro dev --port 4322'});
+P('flask','5000','Flask / ASP.NET Dev','web','T','P','int','Flask development server; also used by older ASP.NET Core templates.',{aka:'python dotnet kestrel',change:'flask run --port 5001',tips:['Never expose a debug-mode server; the debugger allows code execution.']});
+P('airplay','5000/7000','macOS AirPlay Receiver','web','T','P','int','Occupies 5000 and 7000 on recent macOS, a common source of dev conflicts.',{aka:'apple control center',change:'System Settings → General → AirDrop & Handoff → turn off AirPlay Receiver'});
+P('vite','5173','Vite Dev Server','web','T','P','int','Vite default for React, Vue and Svelte projects.',{aka:'react vue svelte sveltekit',change:'vite --port 5174'});
+P('vitepre','4173','Vite Preview','web','T','P','int','Serves a production build locally.',{change:'vite preview --port 4174'});
+P('django','8000','Django / FastAPI / Uvicorn','web','T','P','int','Default for runserver and Uvicorn.',{aka:'python gatsby gunicorn',change:'uvicorn app:app --port 8001   # python manage.py runserver 8001'});
+P('kong','8000/8443','Kong Gateway Proxy','web','T','P','pub','API gateway proxy listeners: 8000 HTTP, 8443 HTTPS.',{aka:'api gateway',secure:'Expose the 8443 TLS listener only.',change:'KONG_PROXY_LISTEN=0.0.0.0:9080'});
+P('kongadm','8001','Kong Admin API / kubectl proxy','web','T','P','int','Kong administration API; kubectl proxy also defaults here.',{aka:'kubernetes kubectl',change:'kubectl proxy --port=8011',tips:['An exposed admin API gives full control of the gateway or cluster.']});
+P('ng-streamlit','8501','Streamlit','web','T','P','int','Python data app server.',{change:'streamlit run app.py --server.port 8502'});
+P('gradio','7860','Gradio','web','T','P','int','Machine learning demo UI.',{change:'demo.launch(server_port=7861)'});
+P('jupyter','8888','Jupyter Notebook / Lab','web','T','P','int','Interactive notebooks with full code execution.',{aka:'ipython lab',change:'jupyter lab --port 8889',tips:['Keep token or password auth on, and tunnel over SSH.']});
+P('ollama','11434','Ollama API','web','T','P','int','Local large language model server. No built-in authentication.',{aka:'llm ai',probe:'curl http://{h}:{p}/api/tags',change:'OLLAMA_HOST=127.0.0.1:11435 ollama serve',tips:['Keep it on localhost or put an authenticating proxy in front.']});
+P('varnish','6081','Varnish Cache','web','T','P','lim','HTTP accelerator listener.',{change:'varnishd -a :6086'});
+P('envoy','9901','Envoy Admin','web','T','P','int','Conventional admin port in Envoy examples.',{secure:'Bind the admin interface to localhost.'});
+P('fpm','9000','PHP-FPM','web','T','P','int','FastCGI process manager.',{aka:'fastcgi',change:'listen = 127.0.0.1:9002',tips:['Prefer a Unix socket. Exposed FastCGI allows remote code execution.']});
+
+/* Databases & caching */
+P('postgres','5432','PostgreSQL','db','T','P','int','Relational database. TLS is available on the same port.',{aka:'postgres psql supabase timescale',starttls:'postgres',secure:'Set ssl = on and connect with sslmode=verify-full.',probe:'pg_isready -h {h} -p {p}',change:'port = 5433   # postgresql.conf',tips:['Use scram-sha-256 and tight pg_hba.conf entries.','Keep listen_addresses to private interfaces.']});
+P('pgbouncer','6432','PgBouncer','db','T','P','int','PostgreSQL connection pooler.',{secure:'Set client_tls_sslmode = require.',change:'listen_port = 6433'});
+P('mysql','3306','MySQL / MariaDB','db','T','P','int','Relational database. TLS is negotiated on the same port when configured.',{aka:'mariadb percona',starttls:'mysql',secure:'Set require_secure_transport = ON.',probe:'mysqladmin -h {h} -P {p} -u USER -p ping',change:'port = 3307   # my.cnf',tips:['Run mysql_secure_installation and remove anonymous users.','Bind to a private address.']});
+P('mysqlx','33060','MySQL X Protocol','db','T','P','int','Document store protocol for MySQL Shell and connectors.',{secure:'Require TLS, or disable the X plugin if unused.',change:'mysqlx_port = 33061'});
+P('mongo','27017','MongoDB','db','T','P','int','Document database mongod / mongos.',{aka:'mongodb atlas nosql',secure:'Set net.tls.mode: requireTLS.',probe:'mongosh "mongodb://{h}:{p}" --eval "db.adminCommand(\'ping\')"',change:'net:\n  port: 27117',tips:['Enable authorization; exposed instances are routinely ransomed.','Keep bindIp to private addresses.']});
+P('mongoshard','27018/27019','MongoDB Shard / Config','db','T','P','int','Shard server (27018) and config server (27019) defaults.',{secure:'Use TLS and keyfile or x.509 cluster authentication.'});
+P('redis','6379','Redis / Valkey','db','T','P','int','In-memory cache, store and broker.',{aka:'valkey keydb cache',secure:'Configure tls-port and disable the plain port.',probe:'redis-cli -h {h} -p {p} ping',change:'redis-server --port 6380',tips:['Keep protected-mode on, set ACL users, and bind privately.','Restrict dangerous commands such as CONFIG and FLUSHALL.']});
+P('redisbus','16379','Redis Cluster Bus','db','T','P','int','Node-to-node gossip: client port plus 10000.',{secure:'Allow only cluster members; enable tls-cluster.'});
+P('sentinel','26379','Redis Sentinel','db','T','P','int','Redis high availability monitor.',{secure:'Set requirepass and restrict to cluster hosts.',change:'port 26380   # sentinel.conf'});
+P('memcached','11211','Memcached','db','B','P','int','Memory object cache. UDP is off by default since 1.5.6.',{probe:'echo stats | nc {h} {p}',change:'memcached -p 11212',tips:['Never expose it; UDP 11211 enabled record-size DDoS amplification.','Start with -U 0 and -l 127.0.0.1.']});
+P('mssql','1433','Microsoft SQL Server','db','T','P','int','SQL Server database engine. Encryption is negotiated per connection.',{aka:'mssql tds',secure:'Enable Force Encryption with a trusted certificate.',probe:'sqlcmd -S {h},{p} -U USER -Q "SELECT 1"',change:'MSSQL_TCP_PORT=1434',tips:['Disable the sa account and use Windows or Entra authentication.']});
+P('mssqlb','1434','SQL Server Browser','db','U','P','int','Instance discovery for named SQL Server instances.',{secure:'Disable the Browser service and connect by fixed port.'});
+P('oracle','1521','Oracle DB Listener','db','T','P','int','Oracle Net listener.',{aka:'tns',alt:'oracletls',probe:'tnsping {h}:{p}/SERVICE',change:'(PORT = 1522)   # listener.ora',tips:['Enable native network encryption or use TCPS.','Use valid node checking to restrict clients.']});
+P('oracletls','2484','Oracle DB TCPS','db','T','E','int','Oracle Net over TLS.',{alt:'oracle',tls:1});
+P('cassandra','9042','Cassandra CQL','db','T','P','int','Native client protocol for Cassandra and ScyllaDB.',{aka:'scylla',secure:'Enable client_encryption_options.',probe:'cqlsh {h} {p}',change:'native_transport_port: 9043'});
+P('cassint','7000/7001','Cassandra Inter-node','db','T','P','int','Cluster storage port (7000) and legacy TLS port (7001).',{secure:'Enable server_encryption_options between nodes.'});
+P('neo4jh','7474','Neo4j Browser (HTTP)','db','T','P','int','Graph database web UI and HTTP API.',{aka:'graph',alt:'neo4js',probe:'curl http://{h}:{p}',change:'server.http.listen_address=:7475'});
+P('neo4js','7473','Neo4j Browser (HTTPS)','db','T','E','int','Neo4j HTTP API over TLS.',{alt:'neo4jh',tls:1});
+P('bolt','7687','Neo4j Bolt','db','T','P','int','Graph query protocol. Use bolt+s for TLS.',{aka:'graph cypher memgraph',secure:'Configure a Bolt SSL policy and connect with neo4j+s://.',probe:'cypher-shell -a bolt://{h}:{p}',change:'server.bolt.listen_address=:7688'});
+P('chhttp','8123','ClickHouse HTTP','db','T','P','int','Analytics database HTTP interface.',{aka:'olap',alt:'httpsalt',probe:'curl http://{h}:{p}/ping',change:'<http_port>8124</http_port>'});
+P('chnative','9000','ClickHouse Native','db','T','P','int','Native TCP protocol used by clickhouse-client.',{aka:'olap',alt:'chtls',probe:'clickhouse-client --host {h} --port {p} -q "SELECT 1"',change:'<tcp_port>9004</tcp_port>'});
+P('chtls','9440','ClickHouse Native TLS','db','T','E','int','Native protocol over TLS.',{alt:'chnative',tls:1});
+P('influx','8086','InfluxDB','db','T','P','int','Time-series database HTTP API.',{aka:'tsdb',secure:'Start with --tls-cert and --tls-key, or terminate TLS at a proxy.',probe:'curl -I http://{h}:{p}/ping',change:'--http-bind-address :8087'});
+P('couch','5984','CouchDB','db','T','P','int','Document database HTTP API.',{secure:'Enable the HTTPS listener (6984) or use a TLS proxy.',probe:'curl http://{h}:{p}/_up'});
+P('cockroach','26257','CockroachDB SQL','db','T','E','int','Distributed SQL. Secure clusters require TLS.',{aka:'distributed sql',change:'--listen-addr=:26258'});
+P('couchbase','8091','Couchbase Console','db','T','P','int','Cluster management UI and REST API.',{secure:'Use the TLS port 18091.'});
+P('solr','8983','Apache Solr','db','T','P','int','Search platform admin and query API.',{secure:'Enable SSL and the authentication plugin.',change:'bin/solr start -p 8984'});
+P('qdrant','6333/6334','Qdrant','db','T','P','int','Vector database: REST 6333, gRPC 6334.',{aka:'vector ai',secure:'Set an API key and enable TLS.',probe:'curl http://{h}:{p}/healthz'});
+P('milvus','19530','Milvus','db','T','P','int','Vector database gRPC API.',{aka:'vector ai',secure:'Enable authentication and TLS.'});
+
+/* Monitoring, logging & observability */
+P('grafana','3000','Grafana','obs','T','P','lim','Dashboards and alerting UI.',{aka:'dashboard',secure:'Set protocol = https or terminate TLS at a proxy.',probe:'curl http://{h}:{p}/api/health',change:'GF_SERVER_HTTP_PORT=3001',tips:['Change the default admin password and disable anonymous access.','Use SSO for team logins.']});
+P('kuma','3001','Uptime Kuma','obs','T','P','lim','Self-hosted uptime monitoring.',{change:'UPTIME_KUMA_PORT=3002',secure:'Publish behind a TLS reverse proxy.'});
+P('loki','3100','Grafana Loki','obs','T','P','int','Log aggregation HTTP API.',{aka:'logs',probe:'curl http://{h}:{p}/ready',change:'server:\n  http_listen_port: 3101',secure:'Front with an authenticating TLS proxy.'});
+P('tempo','3200','Grafana Tempo','obs','T','P','int','Trace storage HTTP API.',{aka:'tracing',secure:'Keep private; add auth at a gateway.'});
+P('prom','9090','Prometheus','obs','T','P','int','Metrics server, query API and UI.',{aka:'metrics promql',probe:'curl http://{h}:{p}/-/healthy',change:'--web.listen-address=:9095',secure:'Use --web.config.file for TLS and basic auth.',tips:['Leave the admin and lifecycle APIs disabled unless needed.']});
+P('pushgw','9091','Pushgateway','obs','T','P','int','Metrics intake for batch jobs.',{change:'--web.listen-address=:9098',secure:'Enable TLS and auth with a web config file.'});
+P('alertmgr','9093','Alertmanager','obs','T','P','int','Routes and silences Prometheus alerts.',{probe:'curl http://{h}:{p}/-/healthy',change:'--web.listen-address=:9193',secure:'Enable TLS and auth with a web config file.'});
+P('amcluster','9094','Alertmanager Cluster','obs','B','P','int','Gossip between Alertmanager replicas.',{change:'--cluster.listen-address=:9194',secure:'Allow only peer replicas.'});
+P('nodeexp','9100','Node Exporter','obs','T','P','int','Host metrics for Prometheus.',{probe:'curl http://{h}:{p}/metrics',change:'--web.listen-address=:9101',secure:'Allow scrapes only from Prometheus.'});
+P('jetdirect','9100','Raw Printing (JetDirect)','obs','T','P','int','Network printer raw data port. Collides with Node Exporter.',{aka:'printer hp',secure:'Isolate printers on their own VLAN.'});
+P('blackbox','9115','Blackbox Exporter','obs','T','P','int','Probes endpoints over HTTP, TCP, DNS and ICMP.',{change:'--web.listen-address=:9116',secure:'Restrict access; it can be abused to probe internal hosts.'});
+P('otlpg','4317','OTLP gRPC','obs','T','P','int','OpenTelemetry Protocol intake over gRPC.',{aka:'opentelemetry collector jaeger',change:'endpoint: 0.0.0.0:14317',secure:'Add tls settings to the receiver.'});
+P('otlph','4318','OTLP HTTP','obs','T','P','int','OpenTelemetry Protocol intake over HTTP.',{aka:'opentelemetry collector',secure:'Add tls settings to the receiver.'});
+P('jaegerui','16686','Jaeger UI','obs','T','P','int','Distributed tracing web UI.',{aka:'tracing',change:'--query.http-server.host-port=:16687',secure:'Put behind an authenticating TLS proxy.'});
+P('jaegerc','14250/14268','Jaeger Collector','obs','T','P','int','Collector gRPC (14250) and HTTP (14268) intake.',{secure:'Prefer OTLP with TLS.'});
+P('jaegera','6831/6832','Jaeger Agent','obs','U','D','int','Thrift UDP intake of the retired Jaeger agent.',{alt:'otlpg'});
+P('zipkin','9411','Zipkin','obs','T','P','int','Tracing API and UI.',{change:'QUERY_PORT=9412',secure:'Terminate TLS at a proxy.'});
+P('elastic','9200','Elasticsearch / OpenSearch','obs','T','E','int','Search and log store REST API. TLS is on by default in Elasticsearch 8+; older or security-disabled setups use plain HTTP.',{aka:'elk opensearch search',tls:1,probe:'curl -k -u elastic https://{h}:{p}/_cluster/health',change:'http.port: 9201',tips:['Never disable security on a reachable node.','Use role-based users instead of the elastic superuser.']});
+P('elastict','9300','Elasticsearch Transport','obs','T','E','int','Node-to-node cluster communication.',{aka:'elk opensearch',tips:['Allow only cluster members.']});
+P('kibana','5601','Kibana / Dashboards','obs','T','P','lim','UI for Elasticsearch and OpenSearch.',{aka:'elk opensearch',secure:'Set server.ssl.enabled: true.',change:'server.port: 5602'});
+P('beats','5044','Logstash Beats Input','obs','T','P','int','Receives Filebeat and Metricbeat data.',{aka:'elk filebeat',secure:'Enable ssl on the beats input and verify client certificates.',change:'input { beats { port => 5045 } }'});
+P('lsapi','9600','Logstash Monitoring API','obs','T','P','int','Node stats API.',{secure:'Keep bound to localhost.'});
+P('zbxa','10050','Zabbix Agent','obs','T','P','int','Passive checks polled by the Zabbix server.',{secure:'Set TLSConnect and TLSAccept (PSK or certificates).',probe:'zabbix_get -s {h} -p {p} -k agent.ping',change:'ListenPort=10052'});
+P('zbxs','10051','Zabbix Server / Trapper','obs','T','P','int','Receives active agent and trapper data.',{secure:'Require PSK or certificate encryption for agents.',change:'ListenPort=10053'});
+P('ddstats','8125','Datadog DogStatsD / StatsD','obs','U','P','int','Custom metrics intake.',{aka:'statsd',probe:'echo "test.metric:1|c" | nc -u -w1 {h} {p}',change:'DD_DOGSTATSD_PORT=8127',secure:'Keep local, or use a Unix domain socket.'});
+P('ddapm','8126','Datadog APM Trace Agent','obs','T','P','int','Application trace intake.',{aka:'tracing',change:'DD_APM_RECEIVER_PORT=8128',secure:'Accept only local or pod-network traffic.'});
+P('graphite','2003','Graphite Carbon','obs','B','P','int','Plaintext metric line receiver.',{secure:'Restrict to metric senders.'});
+P('fluent','24224','Fluentd / Fluent Bit Forward','obs','B','P','int','Log forwarding protocol.',{secure:'Enable the transport tls section and shared key.'});
+P('graylog','9000','Graylog Web / API','obs','T','P','lim','Log management UI and REST API.',{change:'http_bind_address = 127.0.0.1:9009',secure:'Enable http_enable_tls or use a proxy.'});
+P('gelf','12201','Graylog GELF','obs','B','P','int','Structured log input.',{secure:'Use a TCP input with TLS.'});
+P('netdata','19999','Netdata','obs','T','P','int','Real-time host monitoring dashboard.',{secure:'Bind to localhost or enable SSL.'});
+P('nrpe','5666','Nagios NRPE','obs','T','P','int','Remote plugin execution. Built-in TLS is limited and often weak.',{secure:'Restrict allowed_hosts and use current NRPE with certificates.'});
+
+/* DevOps, containers & orchestration */
+P('docker','2375','Docker Daemon (plain)','ops','T','D','int','Unauthenticated Docker API. Anyone who reaches it gets root on the host.',{aka:'dockerd',alt:'dockertls',probe:'curl http://{h}:{p}/version',tips:['Disable it. Use the Unix socket or DOCKER_HOST=ssh://user@host.','If you find it open, treat the host as compromised until checked.']});
+P('dockertls','2376','Docker Daemon (TLS)','ops','T','E','int','Docker API protected by mutual TLS.',{aka:'dockerd',alt:'docker',tls:1,probe:'docker --tlsverify -H tcp://{h}:{p} version',tips:['Require client certificates (--tlsverify) and guard the keys like root passwords.']});
+P('swarm','2377','Docker Swarm Management','ops','T','E','int','Swarm manager communication.',{aka:'docker'});
+P('swarmn','7946','Docker Swarm Node Gossip','ops','B','P','int','Overlay network node discovery.',{secure:'Allow only swarm nodes.'});
+P('vxlan','4789','VXLAN Overlay','ops','U','P','int','Overlay data plane for Swarm and many Kubernetes CNIs.',{aka:'flannel calico docker',secure:'Use encrypted overlay networks or IPsec.'});
+P('k8sapi','6443','Kubernetes API Server','ops','T','E','lim','Cluster control plane API.',{aka:'k8s kubectl k3s',tls:1,probe:'curl -k https://{h}:{p}/livez',change:'--secure-port=6444',tips:['Limit access with authorized networks or a VPN.','Use RBAC with least privilege and enable audit logging.','Disable anonymous auth where possible.']});
+P('etcdc','2379','etcd Client','ops','T','P','int','Key-value store client API. kubeadm clusters enable mutual TLS.',{aka:'kubernetes',secure:'Use --client-cert-auth with TLS certificates.',probe:'etcdctl --endpoints={h}:{p} endpoint health',change:'--listen-client-urls=https://0.0.0.0:2479',tips:['Only the API server should reach etcd; it holds every Secret.','Encrypt Secrets at rest.']});
+P('etcdp','2380','etcd Peer','ops','T','P','int','etcd cluster replication.',{aka:'kubernetes',secure:'Use --peer-client-cert-auth with TLS.'});
+P('kubelet','10250','Kubelet API','ops','T','E','int','Node agent API used for logs and exec.',{aka:'k8s',alt:'kubeletro',tls:1,tips:['Set anonymous auth off and authorization mode Webhook.','Allow only the control plane and metrics collectors.']});
+P('kubeletro','10255','Kubelet Read-only','ops','T','D','int','Unauthenticated pod and node information.',{aka:'k8s',alt:'kubelet',tips:['Set readOnlyPort: 0.']});
+P('kproxy','10256','kube-proxy Health','ops','T','P','int','Health check endpoint used by load balancers.',{aka:'k8s',secure:'Allow only load balancer health checkers.'});
+P('kcm','10257','kube-controller-manager','ops','T','E','int','Controller manager secure endpoint.',{aka:'k8s',tls:1});
+P('ksched','10259','kube-scheduler','ops','T','E','int','Scheduler secure endpoint.',{aka:'k8s',tls:1});
+P('nodeport','30000-32767','Kubernetes NodePort Range','ops','B','P','lim','Default range for NodePort services. Encryption depends on the app behind it.',{aka:'k8s service',secure:'Prefer Ingress or Gateway with TLS.',change:'--service-node-port-range=31000-32000'});
+P('consul','8500','Consul HTTP API / UI','ops','T','P','int','Service discovery API.',{aka:'hashicorp',alt:'consuls',probe:'curl http://{h}:{p}/v1/status/leader',change:'ports { http = 8510 }',tips:['Enable ACLs with a default-deny policy.']});
+P('consuls','8501','Consul HTTPS API','ops','T','E','int','Consul API over TLS when enabled.',{aka:'hashicorp',alt:'consul',tls:1});
+P('consulg','8300/8301/8302','Consul RPC / Gossip','ops','B','P','int','Server RPC (8300) and LAN and WAN gossip.',{secure:'Enable gossip encryption and RPC TLS.'});
+P('consuldns','8600','Consul DNS','ops','B','P','int','Service discovery over DNS.',{probe:'dig @{h} -p {p} consul.service.consul',secure:'Keep internal.'});
+P('vault','8200','HashiCorp Vault API','ops','T','E','lim','Secrets management API and UI. Dev mode uses plain HTTP.',{aka:'secrets openbao',tls:1,probe:'curl -k https://{h}:{p}/v1/sys/health',change:'listener "tcp" { address = "0.0.0.0:8210" }',tips:['Never run dev mode outside a laptop.','Enable audit devices and use short-lived tokens.']});
+P('vaultc','8201','Vault Cluster','ops','T','E','int','Server-to-server request forwarding and Raft.',{aka:'hashicorp'});
+P('nomad','4646/4647/4648','HashiCorp Nomad','ops','B','P','int','HTTP API (4646), RPC (4647) and gossip (4648).',{secure:'Enable ACLs, mTLS and gossip encryption.'});
+P('registry','5000','Docker / OCI Registry','ops','T','P','int','Container image registry (Distribution). Harbor itself serves 80 and 443.',{aka:'harbor distribution',secure:'Configure TLS and authentication; avoid insecure-registries.',probe:'curl http://{h}:{p}/v2/_catalog',change:'REGISTRY_HTTP_ADDR=0.0.0.0:5050'});
+P('harbor','80/443','Harbor Registry','ops','T','E','lim','Enterprise container registry behind HTTP and HTTPS.',{aka:'oci',tls:1,probe:'curl -k https://{h}/api/v2.0/health',change:'https:\n  port: 8443   # harbor.yml',tips:['Serve pushes and pulls over HTTPS only; use robot accounts.']});
+P('gitssh','22','GitLab / Gitea over SSH','ops','T','E','lim','Git push and pull over SSH.',{aka:'git github',change:'ports: ["2222:22"]'});
+P('gitlab','80/443','GitLab Web','ops','T','E','pub','GitLab web UI, API and Git over HTTPS.',{aka:'git scm',tls:1,change:"external_url 'https://gitlab.example.com:8443'",tips:['Disable open sign-up and enforce MFA.']});
+P('gitea','3000','Gitea / Forgejo Web','ops','T','P','lim','Lightweight Git service web UI.',{aka:'git forgejo',secure:'Set PROTOCOL = https or use a TLS proxy.',change:'HTTP_PORT = 3005   # app.ini'});
+P('gitd','9418','Git Daemon','ops','T','P','int','Anonymous, unencrypted Git protocol.',{aka:'git',alt:'gitssh'});
+P('sonar','9000','SonarQube','ops','T','P','lim','Code quality and security analysis UI.',{secure:'Publish through a TLS reverse proxy.',change:'sonar.web.port=9005'});
+P('portainer','9000/9443','Portainer','ops','T','P','int','Container management UI: legacy HTTP 9000, HTTPS 9443.',{aka:'docker ui',secure:'Use 9443 only.',change:'ports: ["9444:9443"]'});
+P('minio','9000/9001','MinIO API / Console','ops','T','P','lim','S3-compatible storage: API 9000, console commonly 9001.',{aka:'s3 object storage',secure:'Install certificates so both listeners use HTTPS.',change:'minio server /data --address :9010 --console-address :9011'});
+P('jagent','50000','Jenkins Inbound Agent','ops','T','P','int','TCP listener for inbound build agents.',{secure:'Use WebSocket agents over HTTPS and disable this port.'});
+P('nexus','8081','Sonatype Nexus','ops','T','P','lim','Artifact repository manager.',{aka:'maven npm repository',secure:'Publish through TLS.',change:'application-port=8091'});
+P('artifactory','8081/8082','JFrog Artifactory','ops','T','P','lim','Artifact service (8081) and router (8082).',{aka:'jfrog repository',secure:'Publish through TLS.'});
+P('puppet','8140','Puppet Server','ops','T','E','int','Configuration management over mutual TLS.',{tls:1});
+P('salt','4505/4506','Salt Master','ops','T','E','int','Publish (4505) and return (4506) channels.',{aka:'saltstack',tips:['Allow only minions and patch quickly; masters have had critical flaws.']});
+
+/* Message brokers & streaming */
+P('kafka','9092','Apache Kafka','msg','T','P','int','Event streaming broker listener (PLAINTEXT by convention).',{aka:'redpanda confluent',alt:'kafkatls',probe:'kafka-broker-api-versions.sh --bootstrap-server {h}:{p}',change:'listeners=PLAINTEXT://:9095',tips:['Use SASL_SSL listeners and topic ACLs.','Set advertised.listeners to private addresses.']});
+P('kafkatls','9093','Kafka TLS Listener','msg','T','E','int','Conventional port for the SSL listener.',{alt:'kafka',tls:1,change:'listeners=SSL://:9096'});
+P('kraft','9093','Kafka KRaft Controller','msg','T','P','int','Controller quorum listener in many KRaft examples.',{secure:'Use an SSL or SASL_SSL controller listener.',change:'controller.quorum.voters=1@host:9097'});
+P('schema','8081','Schema Registry','msg','T','P','int','Confluent schema registry REST API.',{aka:'kafka avro',probe:'curl http://{h}:{p}/subjects',change:'listeners=http://0.0.0.0:8085',secure:'Configure HTTPS listeners and auth.'});
+P('connect','8083','Kafka Connect REST','msg','T','P','int','Connector management API.',{probe:'curl http://{h}:{p}/connectors',secure:'Add HTTPS and authentication; connectors can read secrets.'});
+P('zk','2181','ZooKeeper Client','msg','T','P','int','Coordination service for older Kafka and Hadoop.',{probe:'echo srvr | nc {h} {p}',change:'clientPort=2182',secure:'Enable SASL and the secureClientPort.'});
+P('zkq','2888/3888','ZooKeeper Quorum','msg','T','P','int','Follower (2888) and leader election (3888).',{secure:'Enable sslQuorum and allow only ensemble members.'});
+P('amqp','5672','RabbitMQ AMQP','msg','T','P','int','AMQP 0-9-1 broker listener.',{aka:'activemq qpid',alt:'amqps',probe:'rabbitmq-diagnostics check_port_connectivity',change:'listeners.tcp.default = 5673',tips:['Delete or restrict the guest user and use per-app vhosts.']});
+P('amqps','5671','AMQP over TLS','msg','T','E','int','Encrypted AMQP listener.',{aka:'rabbitmq',alt:'amqp',tls:1});
+P('rmqui','15672','RabbitMQ Management','msg','T','P','int','Web console and HTTP API.',{aka:'amqp',change:'management.tcp.port = 15673',secure:'Configure management.ssl (commonly 15671).'});
+P('epmd','4369','Erlang Port Mapper','msg','T','P','int','Node discovery for RabbitMQ and CouchDB clusters.',{aka:'rabbitmq',secure:'Allow only cluster members.'});
+P('mqtt','1883','MQTT','msg','T','P','int','Lightweight publish/subscribe for IoT.',{aka:'mosquitto emqx iot',alt:'mqtts',probe:"mosquitto_sub -h {h} -p {p} -t '$SYS/#' -C 1",change:'listener 1884',tips:['Disable anonymous clients and set topic ACLs.']});
+P('mqtts','8883','MQTT over TLS','msg','T','E','pub','Encrypted MQTT.',{aka:'mosquitto emqx iot',alt:'mqtt',tls:1,probe:"mosquitto_sub -h {h} -p {p} --capath /etc/ssl/certs -t test -C 1",tips:['Use per-device certificates or credentials.']});
+P('emqx','18083','EMQX Dashboard','msg','T','P','int','Broker management UI.',{secure:'Change the default password and enable HTTPS.'});
+P('nats','4222','NATS Client','msg','T','P','int','Cloud native messaging.',{probe:'nats --server nats://{h}:{p} server check connection',change:'nats-server -p 4223',secure:'Add a tls block and authentication.'});
+P('natsm','8222','NATS Monitoring','msg','T','P','int','HTTP monitoring endpoint.',{probe:'curl http://{h}:{p}/varz',secure:'Keep internal.'});
+P('natsc','6222','NATS Cluster','msg','T','P','int','Server routing between nodes.',{secure:'Use cluster TLS and route authentication.'});
+P('activemq','61616','ActiveMQ OpenWire','msg','T','P','int','Native broker protocol.',{aka:'artemis jms',secure:'Use an ssl:// transport connector.',change:'tcp://0.0.0.0:61617',tips:['Patch promptly; OpenWire has had critical remote code execution flaws.']});
+P('amqui','8161','ActiveMQ Web Console','msg','T','P','int','Admin console.',{secure:'Change admin/admin and bind privately.'});
+P('stomp','61613','STOMP','msg','T','P','int','Text-based messaging protocol.',{aka:'activemq rabbitmq',secure:'Use STOMP over TLS.'});
+P('pulsar','6650','Apache Pulsar','msg','T','P','int','Pulsar binary protocol.',{alt:'pulsars',change:'brokerServicePort=6652'});
+P('pulsars','6651','Apache Pulsar TLS','msg','T','E','int','Pulsar binary protocol over TLS.',{alt:'pulsar',tls:1});
+P('beanstalk','11300','Beanstalkd','msg','T','P','int','Simple work queue with no authentication.',{secure:'Bind to localhost or tunnel.'});
+
+/* Email & file transfer */
+P('ftp','20/21','FTP','mail','T','D','int','File transfer: 21 control, 20 active-mode data. Credentials travel in clear text.',{aka:'vsftpd proftpd',alt:'sftp',starttls:'ftp',tips:['Replace with SFTP.','If unavoidable, force explicit FTPS and a narrow passive port range.']});
+P('sftp','22','SFTP','mail','T','E','lim','File transfer subsystem of SSH.',{aka:'scp ssh',alt:'ftp',probe:'sftp -P {p} user@{h}',tips:['Chroot file-only users with ForceCommand internal-sftp.']});
+P('ftps','990','FTPS (implicit)','mail','T','E','lim','FTP wrapped in TLS from the first byte.',{alt:'ftp',tls:1});
+P('smtp','25','SMTP','mail','T','P','pub','Server-to-server mail relay. TLS is opportunistic through STARTTLS.',{aka:'postfix exim sendmail',alt:'smtps',starttls:'smtp',probe:'swaks --server {h}:{p} --tls --quit-after TLS',tips:['Never allow open relay.','Publish SPF, DKIM and DMARC; add MTA-STS.']});
+P('submission','587','SMTP Submission','mail','T','E','pub','Authenticated client mail submission with STARTTLS. Enforce TLS in the server.',{aka:'postfix starttls',alt:'smtp',starttls:'smtp',tips:['Require TLS before AUTH and rate limit per account.']});
+P('smtps','465','SMTPS','mail','T','E','pub','Mail submission over implicit TLS (RFC 8314).',{aka:'submissions',alt:'smtp',tls:1});
+P('pop3','110','POP3','mail','T','P','lim','Mailbox download.',{aka:'dovecot',alt:'pop3s',starttls:'pop3'});
+P('pop3s','995','POP3S','mail','T','E','pub','POP3 over TLS.',{aka:'dovecot',alt:'pop3',tls:1});
+P('imap','143','IMAP','mail','T','P','lim','Mailbox synchronisation.',{aka:'dovecot',alt:'imaps',starttls:'imap'});
+P('imaps','993','IMAPS','mail','T','E','pub','IMAP over TLS.',{aka:'dovecot',alt:'imap',tls:1});
+P('sieve','4190','ManageSieve','mail','T','P','lim','Remote management of mail filter scripts.',{secure:'Require STARTTLS.'});
+P('mailhog','1025/8025','MailHog / Mailpit','mail','T','P','int','Development mail catcher: SMTP 1025, web UI 8025.',{aka:'test email',change:'mailpit --smtp [::]:1026 --listen [::]:8026'});
+P('smb','445','SMB / Samba','mail','T','P','int','Windows file and printer sharing. SMB 3 encryption is optional.',{aka:'cifs windows',secure:'Disable SMBv1, require signing and enable SMB 3 encryption.',probe:'smbclient -L //{h} -p {p} -U USER',tips:['Block at the internet edge (EternalBlue and ransomware spread here).','Disable SMBv1.']});
+P('nfs','2049','NFS','mail','B','P','int','Unix network file system. NFSv4 uses TCP.',{probe:'showmount -e {h}',secure:'Use sec=krb5p or run over a VPN.',tips:['Export to named hosts only and keep root_squash.']});
+P('rsync','873','rsync Daemon','mail','T','P','int','Unencrypted rsync module service.',{alt:'ssh',probe:'rsync rsync://{h}:{p}/'});
+P('afp','548','AFP','mail','T','D','int','Legacy Apple file sharing.',{alt:'smb'});
+P('ipp','631','IPP / CUPS','mail','B','P','int','Internet printing protocol and CUPS web UI.',{aka:'printing',secure:'Listen on localhost; disable cups-browsed if unused.'});
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BY = Object.fromEntries(DB.map(e => [e.id, e]));
+const TN = {T:'TCP', U:'UDP', B:'TCP/UDP'};
+const SN = {E:'Encrypted', P:'Plaintext', D:'Deprecated'};
+const SL = {E:'Encrypted/TLS', P:'Unencrypted/Plaintext', D:'Deprecated/Insecure'};
+const EXP = {int:'Never internet-facing', lim:'Restrict to trusted sources', pub:'May be public'};
+const ICON = {
+  net:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  web:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1"/>',
+  db:'<ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><path d="M5 5.5v13c0 1.5 3 2.8 7 2.8s7-1.3 7-2.8v-13M5 12c0 1.5 3 2.8 7 2.8s7-1.3 7-2.8"/>',
+  obs:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  ops:'<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',
+  msg:'<path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12h5"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+  eye:'<path d="M2.5 12S6 5.5 12 5.5 21.500 12 21.500 12 18 18.500 12 18.500 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
+  term:'<path d="m5 7 5 5-5 5M12 18h7"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  open:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
+  warn:'<path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4M12 17.2v.1"/>',
+  star:'<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
+  moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
+  x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  grid:'<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>',
+  list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1"/>'
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+const tBadge = e => `<span class="badge t ${e.t}">${TN[e.t]}</span>`;
+const sBadge = e => `<span class="badge s ${e.sec}">${ic(e.sec==='E'?'lock':e.sec==='P'?'open':'warn')}${SN[e.sec]}</span>`;
+const matches = (e, n) => e.range ? n >= e.range[0] && n <= e.range[1] : e.nums.includes(n);
+const onPort = n => DB.filter(e => matches(e, n));
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch(_) { return d } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch(_) {} }
+};
+let toastTimer;
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('on'),1900) }
+function copy(text, el){
+  const fail = () => {
+    if (el) { const r=document.createRange(); r.selectNodeContents(el); const s=getSelection(); s.removeAllRanges(); s.addRange(r) }
+    toast('Copy was blocked. Select the text and copy it manually.');
+  };
+  try { navigator.clipboard.writeText(text).then(()=>toast('Copied'), fail) } catch(_) { fail() }
+}
+const codeBlock = (text, label) => `${label?`<span class="clabel">${esc(label)}</span>`:''}<div class="code"><pre>${esc(text)}</pre><button type="button" data-copy>Copy</button></div>`;
+function segment(el, items, get, set){
+  const draw = () => el.innerHTML = items.map(([v,l]) => `<button type="button" data-v="${v}" aria-pressed="${get()===v}">${l}</button>`).join('');
+  el.addEventListener('click', ev => { const b=ev.target.closest('button'); if(!b) return; set(b.dataset.v); draw(); el.querySelector(`[data-v="${b.dataset.v}"]`).focus() });
+  draw(); return draw;
+}
+
+/* ---------- state ---------- */
+const S = {q:'', t:'all', s:'all', c:'all', view:store.get('pa-view','grid'), sort:'port', dir:1, saved:false};
+let basket = new Set(store.get('pa-basket', []).filter(id => BY[id]));
+
+/* ---------- theme ---------- */
+function paintTheme(){
+  const dark = document.documentElement.dataset.mode === 'dark', b=$('#theme'), label=dark?'Switch to light mode':'Switch to dark mode';
+  b.innerHTML = ic(dark?'sun':'moon'); b.setAttribute('aria-label',label); b.title=label;
+}
+$('#theme').onclick = () => {
+  const d = document.documentElement, next = d.dataset.mode === 'dark' ? 'light' : 'dark';
+  d.dataset.mode = next; try { localStorage.setItem('pa-mode', next) } catch(_) {}
+  paintTheme();
+};
+
+/* ---------- explore ---------- */
+function search(e, q){
+  if (!q) return 1;
+  const range = q.match(/^(\d{1,5})\s*-\s*(\d{1,5})$/);
+  if (range) { const a=+range[1], b=+range[2]; return e.range ? (e.range[0]<=b && e.range[1]>=a ? 1:0) : (e.nums.some(n=>n>=a&&n<=b)?1:0) }
+  const num = q.replace(/^:/,'');
+  if (/^\d+$/.test(num)) {
+    if (matches(e, +num)) return 3;
+    return e.nums.some(n => String(n).startsWith(num)) ? 1 : 0;
+  }
+  const hay = [e.name, e.aka||'', CATS[e.cat].n, e.desc, TN[e.t], SL[e.sec]].join(' ').toLowerCase();
+  const words = q.toLowerCase().split(/\s+/);
+  if (!words.every(w => hay.includes(w))) return 0;
+  return (e.name+' '+(e.aka||'')).toLowerCase().includes(words[0]) ? 2 : 1;
+}
+function filtered(ignoreCat){
+  const q = S.q.trim();
+  return DB.map(e => [e, search(e,q)]).filter(([e,sc]) => sc &&
+    (S.t==='all' || e.t===S.t) && (S.s==='all' || e.sec===S.s) &&
+    (ignoreCat || S.c==='all' || e.cat===S.c) && (!S.saved || basket.has(e.id))
+  ).sort((A,B) => {
+    const [a,x]=A, [b,y]=B;
+    if (S.view==='grid' && q && x!==y) return y-x;
+    const k = S.sort;
+    const v = k==='port' ? a.first-b.first : k==='name' ? a.name.localeCompare(b.name) : k==='cat' ? CATS[a.cat].s.localeCompare(CATS[b.cat].s) : String(a[k]).localeCompare(String(b[k]));
+    return (S.view==='table'?S.dir:1) * v || a.first-b.first || a.name.localeCompare(b.name);
+  }).map(x => x[0]);
+}
+const nmapCmd = (e, h) => { const p=e.range?e.range.join('-'):e.nums.join(','); return e.t==='U'?`sudo nmap -sU -sV -p ${p} ${h}`:e.t==='B'?`sudo nmap -sS -sU -p ${p} ${h}`:`nmap -sV -p ${p} ${h}` };
+let limit=24, lastKey='';
+const starBtn = e => `<button type="button" class="star" data-star="${e.id}" aria-pressed="${basket.has(e.id)}" aria-label="Save ${esc(e.name)} to firewall builder" title="Save to firewall builder">${ic('star')}</button>`;
+function renderResults(){
+  const list = filtered();
+  const base = filtered(true);
+  $('#fC').innerHTML = '<span class="flabel">Categories:</span>' + [['all','All'], ...Object.entries(CATS).map(([k,v])=>[k,v.s])].map(([k,l]) =>
+    `<button type="button" class="chip" data-c="${k}" aria-pressed="${S.c===k}">${l}<span class="mono">${k==='all'?base.length:base.filter(e=>e.cat===k).length}</span></button>`).join('');
+  $('#count').textContent = `Showing ${list.length} of ${DB.length} entries`;
+  $('#reset').hidden = !(S.q || S.t!=='all' || S.s!=='all' || S.c!=='all' || S.saved);
+  $('#savedBtn').setAttribute('aria-pressed', S.saved);
+  const key=[S.q,S.t,S.s,S.c,S.saved].join('|'); if(key!==lastKey){ lastKey=key; limit=24 }
+  const box = $('#results');
+  if (!list.length) {
+    const n = +S.q.trim();
+    const msg = S.saved && !basket.size ? 'No saved ports yet. Use the star on any card to save it.'
+      : Number.isInteger(n)&&n>0&&n<65536 ? `No catalogued service uses port ${n} with these filters. Clear the filters, or open the Spectrum view to see which range it falls in.`
+      : 'Nothing matches. Try a port number or service name, or clear the filters.';
+    box.innerHTML = `<div class="panel empty">${msg}</div>`;
+    return;
+  }
+  if (S.view === 'grid') {
+    const left=list.length-limit;
+    box.innerHTML = `<div class="grid">${list.slice(0,limit).map(e => `<article class="card" data-open="${e.id}">
+      <div class="chead"><div class="ctop"><span class="tag ${e.t}">${TN[e.t]}</span><span class="cicon">${ic(e.cat)}</span></div>
+        <div><span class="over">${CATS[e.cat].s}</span><span class="num ${e.ports.length>9?'long':''}">${e.ports.replace(/\//g,'<wbr>/')}</span></div></div>
+      <div class="cbody"><h2>${esc(e.name)}</h2><p>${esc(e.desc)}</p><div class="meta">${sBadge(e)}<span class="cat">${EXP[e.exp]}</span></div></div>
+      <div class="cfoot"><button type="button" class="btn primary" data-open="${e.id}" aria-label="View details for ${esc(e.name)}">${ic('eye')}View details</button><button type="button" class="btn" data-nmap="${e.id}" title="Copy: ${esc(nmapCmd(e,'localhost'))}">${ic('term')}nmap</button>${starBtn(e)}</div></article>`).join('')}</div>`
+      + (left>0?`<div class="more"><button type="button" class="btn" data-more="24">Show ${Math.min(24,left)} more (${left} left)</button><button type="button" class="btn" data-more="all">Show all</button></div>`:'');
+  } else {
+    const th = (k,l) => `<th aria-sort="${S.sort===k?(S.dir>0?'ascending':'descending'):'none'}"><button type="button" data-sort="${k}">${l}${S.sort===k?(S.dir>0?' ↑':' ↓'):''}</button></th>`;
+    box.innerHTML = `<div class="panel tablewrap"><table><thead><tr>${th('port','Port')}${th('name','Service')}${th('cat','Category')}${th('t','Transport')}${th('sec','Security')}${th('exp','Exposure')}<th>Save</th></tr></thead><tbody>${
+      list.map(e => `<tr data-open="${e.id}"><td class="mono">${e.ports}</td><td><button type="button" class="link" data-open="${e.id}">${esc(e.name)}</button></td><td>${CATS[e.cat].s}</td><td>${tBadge(e)}</td><td>${sBadge(e)}</td><td class="cat">${EXP[e.exp]}</td><td>${starBtn(e)}</td></tr>`).join('')
+    }</tbody></table></div>`;
+  }
+}
+function initExplore(){
+  const unique = new Set(DB.flatMap(e => e.nums)).size;
+  $('#lead').textContent = `${DB.length} service defaults across ${unique} port numbers. Check security status, copy diagnostic commands and build firewall rules.`;
+  const num = s => DB.filter(e=>e.sec===s).length;
+  const dT = segment($('#fT'), [['all','Any transport'],['T','TCP'],['U','UDP'],['B','TCP/UDP']], ()=>S.t, v=>{S.t=v;renderResults()});
+  const dS = segment($('#fS'), [['all','Any security'],['E',`Encrypted/TLS (${num('E')})`],['P',`Plaintext (${num('P')})`],['D',`Deprecated (${num('D')})`]], ()=>S.s, v=>{S.s=v;renderResults()});
+  segment($('#fV'), [['grid',ic('grid')+'Grid'],['table',ic('list')+'Table']], ()=>S.view, v=>{S.view=v;store.set('pa-view',v);renderResults()});
+  $('#q').addEventListener('input', ev => { S.q=ev.target.value; renderResults() });
+  $('#results').addEventListener('click', ev => { const b=ev.target.closest('[data-more]'); if(!b)return; const from=limit; limit = b.dataset.more==='all' ? DB.length : limit+24; renderResults(); const c=document.querySelectorAll('.card .primary')[from]; c&&c.focus({preventScroll:true}) });
+  $('#quick').onclick = focusSearch;
+  $('#savedBtn').onclick = () => { S.saved = location.hash.slice(1) && location.hash!=='#explore' ? true : !S.saved; location.hash='explore'; route(); renderResults() };
+  $('#fC').onclick = ev => { const b=ev.target.closest('button'); if(!b)return; if('saved' in b.dataset) S.saved=!S.saved; else S.c=b.dataset.c; renderResults(); const f=$('#fC').querySelector('saved' in b.dataset?'[data-saved]':`[data-c="${b.dataset.c}"]`); f&&f.focus() };
+  $('#reset').onclick = () => { Object.assign(S,{q:'',t:'all',s:'all',c:'all',saved:false}); $('#q').value=''; dT(); dS(); renderResults() };
+  $('#csv').onclick = () => {
+    const q = v => `"${String(v).replace(/"/g,'""')}"`;
+    const rows = filtered().map(e => [e.ports,e.name,CATS[e.cat].n,TN[e.t],SL[e.sec],EXP[e.exp]].map(q).join(','));
+    copy(['Port,Service,Category,Transport,Security,Exposure', ...rows].join('\n'));
+  };
+  $('#results').addEventListener('click', ev => { const b=ev.target.closest('[data-sort]'); if(!b)return; const k=b.dataset.sort; S.dir = S.sort===k ? -S.dir : 1; S.sort=k; renderResults() });
+}
+
+/* ---------- spectrum ---------- */
+const ZONES = [
+  {k:'T',n:'Well-known',a:0,b:1023,d:'System services. Binding usually needs elevated privileges on Unix.'},
+  {k:'B',n:'Registered',a:1024,b:49151,d:'Applications and vendors register these with IANA.'},
+  {k:'U',n:'Dynamic / Ephemeral',a:49152,b:65535,d:'Temporary client ports. Windows draws from this whole range.'}
+];
+const SP = {scale:'read', a:0, b:1023, mark:null};
+const L=10, W=980;
+function xOf(p){
+  if (SP.scale==='true') return L + p/65535*W;
+  if (p<=1023) return L + p/1023*W*.32;
+  if (p<=49151) return L + W*(.32 + .56*Math.log(p/1024)/Math.log(49151/1024));
+  return L + W*(.88 + .12*(p-49152)/16383);
+}
+function portOf(x){
+  const f=(x-L)/W;
+  if (SP.scale==='true') return Math.round(f*65535);
+  if (f<=.32) return Math.round(f/.32*1023);
+  if (f<=.88) return Math.round(1024*Math.pow(49151/1024,(f-.32)/.56));
+  return Math.round(49152+(f-.88)/.12*16383);
+}
+function drawSpectrum(){
+  const N=70, bw=W/N, bins=Array.from({length:N},()=>[]);
+  DB.filter(e=>!e.range).forEach(e => e.nums.forEach(n => bins[Math.min(N-1,Math.max(0,Math.floor((xOf(n)-L)/bw)))].push({n,e})));
+  const max = Math.max(...bins.map(b=>b.length)), base=170, H=130;
+  const col = {T:'var(--cyan)',B:'var(--em)',U:'var(--amb)'};
+  let s = `<svg viewBox="0 0 1000 262" role="group" aria-label="Port density from 0 to 65535">`;
+  ZONES.forEach(z => { const x=xOf(z.a), w=xOf(z.b)-x; s+=`<rect x="${x}" y="18" width="${w}" height="${base-18}" fill="${col[z.k]}" opacity="${SP.a===z.a&&SP.b===z.b?.14:.055}"/><rect x="${x}" y="${base}" width="${w}" height="7" fill="${col[z.k]}"/>${w>70?`<text x="${z.k==='U'?x+w:x+6}" y="13" text-anchor="${z.k==='U'?'end':'start'}" style="fill:${col[z.k]};font-weight:700">${z.n}</text>`:''}` });
+  bins.forEach((b,i) => {
+    const x=L+i*bw, lo=Math.max(0,i===0?0:portOf(x)), hi=Math.min(65535,i===N-1?65535:portOf(x+bw)-1);
+    if (!b.length) return;
+    const h=Math.max(6,b.length/max*H), mid=x+bw/2, z=ZONES.find(z=>b[0].n<=z.b);
+    const label=`Ports ${lo}–${hi}: ${b.length} service default${b.length>1?'s':''}`;
+    s+=`<g class="spec-bar" tabindex="0" role="button" data-lo="${Math.min(lo,...b.map(q=>q.n))}" data-hi="${Math.max(hi,...b.map(q=>q.n))}" data-tip="${esc(label+' · '+[...new Set(b.map(q=>q.e.name))].slice(0,5).join(', '))}" aria-label="${label}"><rect class="hit" x="${x}" y="22" width="${bw}" height="${base-22}" fill="transparent"/><rect x="${x+1.5}" y="${base-h}" width="${bw-3}" height="${h}" rx="2.5" fill="${col[z.k]}"/><text x="${mid}" y="${base-h-4}" text-anchor="middle" style="font-size:9px">${b.length}</text></g>`;
+  });
+  const ticks = SP.scale==='true' ? [0,8192,16384,24576,32768,40960,49152,57344,65535] : [0,256,512,1024,2048,4096,8192,16384,32768,49152,65535];
+  ticks.forEach(p => { const x=xOf(p); s+=`<path d="M${x} ${base+7}v5" stroke="var(--line2)"/><text x="${x}" y="${base+24}" text-anchor="${p===0?'start':p===65535?'end':'middle'}">${p}</text>` });
+  const band = (a,b,y,c,l) => { const x=xOf(a), w=xOf(b)-x; return `<rect x="${x}" y="${y}" width="${w}" height="14" rx="4" fill="${c}" fill-opacity=".22" stroke="${c}"/><text x="${x-6}" y="${y+11}" text-anchor="end">${l}</text>` };
+  s+=band(32768,60999,206,'var(--cyan)','Linux ephemeral default 32768–60999');
+  s+=band(30000,32767,229,'var(--em)','K8s NodePort 30000–32767');
+  if (SP.mark!==null) { const x=xOf(SP.mark); s+=`<path d="M${x} 20V${base+7}" stroke="var(--rose)" stroke-width="2"/><circle cx="${x}" cy="22" r="4.5" fill="var(--rose)"/><text x="${Math.min(Math.max(x,30),960)}" y="${base+38}" text-anchor="middle" style="fill:var(--rose);font-weight:700">▲ ${SP.mark}</text>` }
+  $('#specSvg').innerHTML = s+'</svg>';
+}
+function drawZones(){
+  $('#zones').innerHTML = ZONES.map(z => `<button type="button" class="zone ${z.k}" data-a="${z.a}" data-b="${z.b}" aria-pressed="${SP.a===z.a&&SP.b===z.b}"><b>${z.n}</b><span class="mono">${z.a}–${z.b}</span><small>${(z.b-z.a+1).toLocaleString('en-US')} ports · ${((z.b-z.a+1)/655.36).toFixed(1)}% of the space · ${DB.filter(e=>!e.range&&e.nums.some(n=>n>=z.a&&n<=z.b)).length} entries<br>${z.d}</small></button>`).join('');
+}
+const rowBtn = (e, port) => `<button type="button" class="row" data-open="${e.id}"><span class="mono">${port??e.ports}</span><span>${esc(e.name)}</span><i class="dot ${e.sec}" title="${SN[e.sec]}"></i></button>`;
+function drawRange(){
+  const list = DB.filter(e => e.range ? e.range[0]<=SP.b && e.range[1]>=SP.a : e.nums.some(n=>n>=SP.a&&n<=SP.b)).sort((x,y)=>x.first-y.first);
+  $('#rangeTitle').textContent = SP.a===SP.b ? `Port ${SP.a}: ${list.length?list.length+' catalogued':'no catalogued service'}` : `Ports ${SP.a}–${SP.b}: ${list.length} entries`;
+  $('#rangeList').innerHTML = list.map(e=>rowBtn(e)).join('') || `<span class="cat">Nothing in the catalogue uses this. It belongs to the ${ZONES.find(z=>SP.a<=z.b).n} range.</span>`;
+}
+function renderSpectrum(){ drawZones(); drawSpectrum(); drawRange() }
+function initSpectrum(){
+  segment($('#scale'), [['read','Zoomed scale'],['true','True linear scale']], ()=>SP.scale, v=>{SP.scale=v;drawSpectrum();
+    $('#readout').textContent = v==='true'?'Linear scale: the well-known range is only 1.6% of the width.':'Zoomed scale widens the crowded low ranges (logarithmic inside Registered).'});
+  $('#readout').textContent = 'Zoomed scale widens the crowded low ranges (logarithmic inside Registered).';
+  $('#zones').onclick = ev => { const b=ev.target.closest('[data-a]'); if(!b)return; SP.a=+b.dataset.a; SP.b=+b.dataset.b; SP.mark=null; renderSpectrum() };
+  const pick = g => { SP.a=+g.dataset.lo; SP.b=+g.dataset.hi; SP.mark=null; drawZones(); drawRange() };
+  const box=$('#specSvg');
+  box.onclick = ev => { const g=ev.target.closest('.spec-bar'); if(g) pick(g) };
+  box.onkeydown = ev => { const g=ev.target.closest('.spec-bar'); if(g&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();pick(g)} };
+  const tip = ev => { const g=ev.target.closest('.spec-bar'); if(g) $('#readout').textContent=g.dataset.tip };
+  box.addEventListener('mouseover', tip); box.addEventListener('focusin', tip);
+  const jump = n => { SP.mark=SP.a=SP.b=n; renderSpectrum() };
+  $('#jumps').innerHTML = [22,53,80,443,1433,3000,3306,5432,6379,6443,8080,9092,9200,27017,51820,61616].map(n=>`<button type="button" class="jump" data-p="${n}">${n}</button>`).join('');
+  $('#jumps').onclick = ev => { const b=ev.target.closest('[data-p]'); if(b){ $('#locate').value=b.dataset.p; jump(+b.dataset.p) } };
+  $('#locate').oninput = ev => { const v=ev.target.value.trim(); if(/^\d+$/.test(v)&&+v<=65535) jump(+v) };
+  renderSpectrum();
+}
+
+/* ---------- topology ---------- */
+const NW=170, NH=58;
+const n=(id,x,y,t1,t2,port)=>({id,x,y,t1,t2,port});
+const TOPO = {
+  web:{name:'Web app',h:520,
+    nodes:[n('client',20,200,'Client','Browser / mobile','https'),n('proxy',300,200,'Reverse proxy','Nginx / Traefik','https'),n('app',580,200,'App server','Node.js API','nodedev'),n('db',880,40,'PostgreSQL','Primary database','postgres'),n('cache',880,200,'Redis','Cache + sessions','redis'),n('mq',880,360,'RabbitMQ','Job queue','amqp'),n('admin',20,420,'Operator','Laptop via VPN','ssh'),n('graf',300,420,'Grafana','Dashboards','grafana'),n('prom',580,420,'Prometheus','Metrics','prom')],
+    edges:[['client','proxy','https'],['proxy','app','nodedev'],['app','db','postgres'],['app','cache','redis'],['app','mq','amqp'],['admin','proxy','ssh'],['admin','graf','grafana'],['graf','prom','prom'],['prom','app','nodedev']]},
+  k8s:{name:'Kubernetes',h:520,
+    nodes:[n('kubectl',20,40,'kubectl','Operator / CI','k8sapi'),n('api',330,160,'API server','Control plane','k8sapi'),n('etcd',620,40,'etcd','Cluster state','etcdc'),n('etcd2',890,40,'etcd peer','Replica','etcdp'),n('sched',20,160,'Scheduler','Watches API','ksched'),n('cm',20,280,'Controller mgr','Reconcile loops','kcm'),n('kubelet',620,280,'Kubelet','Worker node','kubelet'),n('user',20,420,'Users','Internet','https'),n('ing',330,420,'Ingress','Gateway / LB','https'),n('pod',890,420,'App pod','containerPort','httpalt')],
+    edges:[['kubectl','api','k8sapi'],['sched','api','k8sapi'],['cm','api','k8sapi'],['api','etcd','etcdc'],['etcd','etcd2','etcdp'],['api','kubelet','kubelet'],['user','ing','https'],['ing','pod','httpalt']]},
+  stream:{name:'Event streaming',h:520,
+    nodes:[n('dev',20,40,'IoT devices','Sensors','mqtts'),n('mqtt',300,40,'MQTT broker','Mosquitto / EMQX','mqtts'),n('prod',20,220,'Producers','Microservices','kafka'),n('kafka',580,220,'Kafka','Broker cluster','kafka'),n('zk',880,40,'ZooKeeper','Legacy metadata','zk'),n('ch',880,220,'ClickHouse','Analytics sink','chhttp'),n('sr',300,420,'Schema Registry','Avro / Protobuf','schema'),n('cons',580,420,'Consumers','Workers','kafka'),n('pg',880,420,'PostgreSQL','Service store','postgres')],
+    edges:[['dev','mqtt','mqtts'],['mqtt','kafka','kafka'],['prod','kafka','kafka'],['kafka','zk','zk'],['kafka','ch','chhttp'],['prod','sr','schema'],['cons','kafka','kafka'],['cons','pg','postgres']]},
+  obs:{name:'Observability',h:520,
+    nodes:[n('app',20,145,'Application','Instrumented service','otlpg'),n('beats',20,40,'Filebeat','Log shipper','beats'),n('ls',300,40,'Logstash','Pipeline','beats'),n('es',580,40,'Elasticsearch','Log store','elastic'),n('kib',880,40,'Kibana','Log UI','kibana'),n('jae',580,145,'Jaeger','Traces + UI','jaegerui'),n('node',20,380,'Node Exporter','Host metrics','nodeexp'),n('prom',300,380,'Prometheus','Scrape + store','prom'),n('am',580,380,'Alertmanager','Routing','alertmgr'),n('mail',880,380,'Mail server','Submission','submission'),n('graf',300,255,'Grafana','Dashboards','grafana')],
+    edges:[['beats','ls','beats'],['ls','es','elastic'],['kib','es','elastic'],['app','jae','otlpg'],['prom','node','nodeexp'],['prom','am','alertmgr'],['am','mail','submission'],['graf','prom','prom']]},
+  mail:{name:'Mail delivery',h:400,
+    nodes:[n('user',20,60,'Mail client','Outlook / Thunderbird','submission'),n('sub',360,60,'Submission','Postfix','submission'),n('mx',700,60,'Remote MX','Other domain','smtp'),n('imap',360,260,'Inbound server','Postfix + Dovecot','imaps'),n('in',700,260,'Sender MTA','Inbound mail','smtp'),n('dns',880,160,'DNS resolver','MX / SPF lookup','dns')],
+    edges:[['user','sub','submission'],['sub','mx','smtp'],['user','imap','imaps'],['in','imap','smtp'],['sub','dns','dns']]}
+};
+let preset='web';
+function drawTopo(){
+  const T=TOPO[preset], N=Object.fromEntries(T.nodes.map(x=>[x.id,x]));
+  let edges='', labels='';
+  T.edges.forEach((ed,i) => {
+    const [f,t,pid]=ed, a=N[f], b=N[t], e=BY[pid];
+    const ax=a.x+NW/2, ay=a.y+NH/2, bx=b.x+NW/2, by=b.y+NH/2;
+    let d, mx, my;
+    if (Math.abs(bx-ax) >= NW) {
+      const dir=bx>ax?1:-1, x1=ax+dir*NW/2, x2=bx-dir*(NW/2+4); mx=(x1+x2)/2; my=(ay+by)/2;
+      d=`M${x1} ${ay}C${mx} ${ay} ${mx} ${by} ${x2} ${by}`;
+    } else {
+      const dir=by>ay?1:-1, y1=ay+dir*NH/2, y2=by-dir*(NH/2+4); mx=(ax+bx)/2; my=(y1+y2)/2;
+      d=`M${ax} ${y1}C${ax} ${my} ${bx} ${my} ${bx} ${y2}`;
+    }
+    const text=`${e.first} ${TN[e.t==='B'?(pid==='dns'?'B':'T'):e.t]}`, w=text.length*6.5+14;
+    const g = `class="edge ${e.sec}" data-open="${pid}"`;
+    edges+=`<g ${g}><path class="hit" d="${d}"/><path class="line" id="p${i}" d="${d}" marker-end="url(#arr${e.sec})"/><circle r="3.5"><animateMotion dur="${2+(i%3)*.5}s" repeatCount="indefinite"><mpath href="#p${i}"/></animateMotion></circle></g>`;
+    labels+=`<g ${g} tabindex="0" role="button" aria-label="${esc(a.t1+' to '+b.t1+', port '+text+', '+SN[e.sec])}"><g class="lbl"><rect x="${mx-w/2}" y="${my-10}" width="${w}" height="20" rx="6"/><text x="${mx}" y="${my+4}" text-anchor="middle">${text}</text></g></g>`;
+  });
+  const nodes=T.nodes.map(x=>`<g class="node" tabindex="0" role="button" data-open="${x.port}" aria-label="${esc(x.t1)}"><rect x="${x.x}" y="${x.y}" width="${NW}" height="${NH}" rx="12"/><text class="t1" x="${x.x+14}" y="${x.y+25}">${x.t1}</text><text class="t2" x="${x.x+14}" y="${x.y+43}">${x.t2}</text></g>`).join('');
+  const mk = (k,c) => `<marker id="arr${k}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="var(--${c})"/></marker>`;
+  $('#topo').innerHTML=`<svg viewBox="0 0 1070 ${T.h}" role="group" aria-label="${T.name} topology"><defs>${mk('E','em')}${mk('P','amb')}${mk('D','rose')}</defs>${edges}${nodes}${labels}</svg>`;
+  syncAnim();
+  $('#flows').innerHTML=T.edges.map(([f,t,pid])=>{const e=BY[pid];return `<tr data-open="${pid}"><td>${N[f].t1}</td><td>${N[t].t1}</td><td class="mono"><button type="button" class="link" data-open="${pid}">${e.first}</button></td><td>${tBadge(e)}</td><td>${sBadge(e)}</td></tr>`}).join('');
+}
+let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function syncAnim(){
+  const box=$('#topo'), svg=box.querySelector('svg'); box.classList.toggle('paused',paused);
+  if (svg && svg.pauseAnimations) paused ? svg.pauseAnimations() : svg.unpauseAnimations();
+  $('#pause').textContent = paused?'Play animation':'Pause animation'; $('#pause').setAttribute('aria-pressed',paused);
+}
+function initTopo(){
+  segment($('#presets'), Object.entries(TOPO).map(([k,v])=>[k,v.name]), ()=>preset, v=>{preset=v;drawTopo()});
+  $('#pause').onclick=()=>{paused=!paused;syncAnim()};
+  $('#plainOnly').onclick=ev=>{const on=$('#topo').classList.toggle('only-plain');ev.currentTarget.setAttribute('aria-pressed',on);ev.currentTarget.textContent=on?'Show all links':'Highlight plaintext links'};
+  $('#topoFw').onclick=()=>{TOPO[preset].edges.forEach(e=>basket.add(e[2]));saveBasket();toast('Topology ports added to the firewall builder')};
+  $('#topo').onkeydown=ev=>{const g=ev.target.closest('[data-open]');if(g&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();openDrawer(g.dataset.open,g)}};
+  drawTopo();
+}
+
+/* ---------- conflicts ---------- */
+const claimed = new Set(DB.flatMap(e=>e.nums));
+function nextFree(start, used){ let p=start+1; while(p<65536 && (claimed.has(p)||(used&&used.has(p)))) p++; return p }
+function drawConflict(){
+  const v=$('#cport').value.trim(), out=$('#cout'), p=+v;
+  if (!/^\d{1,5}$/.test(v) || p<1 || p>65535) { out.innerHTML='<div class="verdict bad">Enter a whole number from 1 to 65535.</div>'; return }
+  const hits=onPort(p), z=ZONES.find(z=>p<=z.b), free=nextFree(p);
+  let h = hits.length>1 ? `<div class="verdict bad">${hits.length} catalogued tools use port ${p} by default. Only one process can normally listen on the same address, protocol and port.</div>`
+        : hits.length ? `<div class="verdict ok">One catalogued tool uses port ${p}. No default-port collision in this catalogue.</div>`
+        : `<div class="verdict ok">No catalogued tool defaults to port ${p} (${z.n} range). Check the host before relying on it.</div>`;
+  h+=hits.map(e=>`<div class="hit-item"><div class="hit-top"><button type="button" class="link" data-open="${e.id}">${esc(e.name)}</button>${tBadge(e)}${sBadge(e)}</div>${e.change?codeBlock(e.change,'Move it'):''}</div>`).join('');
+  h+=`<h3 style="margin:20px 0 0">Find what is holding ${p}</h3>`+
+    codeBlock(`sudo lsof -nP -i :${p}\nsudo ss -tulpn | grep -E ':${p}\\b'\ndocker ps --filter "publish=${p}"`,'Linux / macOS (ss is Linux only)')+
+    codeBlock(`netstat -ano | findstr :${p}\nGet-Process -Id (Get-NetTCPConnection -LocalPort ${p}).OwningProcess`,'Windows')+
+    codeBlock(`kill $(lsof -t -iTCP:${p} -sTCP:LISTEN)`,'Stop the listener (confirm the process first)')+
+    codeBlock(`docker run -p ${free}:${p} IMAGE`,`Or remap in Docker: host ${free} to container ${p}`);
+  out.innerHTML=h;
+}
+const STACK=['grafana','nodedev','gitea','jenkins','tomcat','traefik','httpalt','sonar','minio','chnative','fpm','portainer','registry','flask','airplay','django','kong','schema','nexus','prom','alertmgr','kafkatls','postgres','redis','nodeexp','ng-streamlit','consuls','vite'];
+const picked=new Set(['grafana','nodedev','sonar','minio','postgres']);
+function drawStack(){
+  $('#stack').innerHTML=STACK.map(id=>`<button type="button" class="chip" data-k="${id}" aria-pressed="${picked.has(id)}">${esc(BY[id].name.split(' / ')[0])}<span class="mono">${BY[id].ports}</span></button>`).join('');
+  const used=new Map(), taken=new Set(), clashes=[]; let yaml='services:';
+  const sel=STACK.filter(id=>picked.has(id)).map(id=>BY[id]);
+  const wanted=new Set(sel.flatMap(e=>e.nums));
+  sel.forEach(e=>{
+    yaml+=`\n  ${e.name.split(' / ')[0].toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}:\n    ports:`;
+    e.nums.forEach(p=>{
+      let host=p;
+      if(used.has(p)){ host=nextFree(p,new Set([...taken,...wanted])); clashes.push(`${p}: ${e.name} clashes with ${used.get(p)}, moved to ${host}`) } else used.set(p,e.name);
+      taken.add(host);
+      yaml+=`\n      - "${host}:${p}"${e.t==='U'?'/udp':''}${host!==p?'   # remapped':''}`;
+    });
+  });
+  $('#stackOut').innerHTML = !sel.length ? '<p class="cat">Select at least one tool.</p>' :
+    (clashes.length?`<div class="verdict bad">${clashes.length} clash${clashes.length>1?'es':''}<br><span style="font-weight:500;font-size:12.5px">${clashes.map(esc).join('<br>')}</span></div>`:'<div class="verdict ok">No clashes in this selection.</div>')+codeBlock(yaml,'Compose port mappings (add images and bind addresses)');
+}
+function initConflicts(){
+  $('#cquick').innerHTML=[3000,5000,8000,8080,8081,9000,9093,9100,22,443].map(p=>`<button type="button" class="jump" data-p="${p}">${p}</button>`).join('');
+  $('#cquick').onclick=ev=>{const b=ev.target.closest('[data-p]');if(b){$('#cport').value=b.dataset.p;drawConflict()}};
+  $('#cport').oninput=drawConflict;
+  const count={}; DB.forEach(e=>e.nums.forEach(p=>count[p]=(count[p]||0)+1));
+  const top=Object.entries(count).sort((a,b)=>b[1]-a[1]||a[0]-b[0]).slice(0,8), max=top[0][1];
+  $('#contested').innerHTML=top.map(([p,c])=>`<button type="button" class="hbar" data-p="${p}" aria-label="Port ${p}, ${c} tools"><span>${p}</span><div><i style="width:${c/max*100}%"></i></div><span>${c}</span></button>`).join('');
+  $('#contested').onclick=ev=>{const b=ev.target.closest('[data-p]');if(b){$('#cport').value=b.dataset.p;drawConflict();$('#cport').scrollIntoView({block:'center'})}};
+  $('#stack').onclick=ev=>{const b=ev.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;picked.has(k)?picked.delete(k):picked.add(k);drawStack();$(`#stack [data-k="${k}"]`).focus()};
+  drawConflict(); drawStack();
+}
+
+/* ---------- firewall ---------- */
+let fwTool='ufw';
+const protos = e => e.t==='T'?['tcp']:e.t==='U'?['udp']:['tcp','udp'];
+function cleanSrc(v){
+  v=v.trim(); if(!v||v.toLowerCase()==='any'||v==='0.0.0.0/0'||v==='::/0') return 'any';
+  const m=v.match(/^([0-9a-fA-F:.]+)(?:\/(\d{1,3}))?$/); if(!m) return null;
+  const ip=m[1], len=m[2]===undefined?null:+m[2];
+  if(ip.includes(':')) return /^[0-9a-fA-F:.]{2,45}$/.test(ip)&&(len===null||len<=128)?v:null;
+  const o=ip.split('.'); return o.length===4&&o.every(x=>/^\d{1,3}$/.test(x)&&+x<=255)&&(len===null||len<=32)?v:null;
+}
+function rules(tool, e, src){
+  const any=src==='any', v6=!any&&src.includes(':'), out=[];
+  const ports=e.range?[e.range.join('-')]:e.nums.map(String);
+  ports.forEach(p=>protos(e).forEach(pr=>{
+    const colon=p.replace('-',':');
+    if(tool==='ufw') out.push(any?`sudo ufw allow ${colon}/${pr}`:`sudo ufw allow from ${src} to any port ${colon} proto ${pr}`);
+    if(tool==='ipt') out.push(`sudo ${v6?'ip6tables':'iptables'} -A INPUT -p ${pr}${any?'':' -s '+src} --dport ${colon} -j ACCEPT`);
+    if(tool==='fwd') out.push(any?`sudo firewall-cmd --permanent --add-port=${p}/${pr}`:`sudo firewall-cmd --permanent --add-rich-rule='rule family="${v6?'ipv6':'ipv4'}" source address="${src}" port port="${p}" protocol="${pr}" accept'`);
+    if(tool==='win') out.push(`New-NetFirewallRule -DisplayName "${e.name.replace(/"/g,'')} ${p}/${pr}" -Direction Inbound -Action Allow -Protocol ${pr.toUpperCase()} -LocalPort ${p}${any?'':' -RemoteAddress '+src}`);
+  }));
+  return out;
+}
+function drawFirewall(){
+  const list=[...basket].map(id=>BY[id]).sort((a,b)=>a.first-b.first), src=cleanSrc($('#src').value);
+  $('#fwList').innerHTML=list.length?list.map(e=>`<div class="frow" style="flex-wrap:nowrap"><div style="flex:1;min-width:0;display:flex">${rowBtn(e).replace('class="row"','class="row" style="flex:1"')}</div><button type="button" class="icon-btn" data-star="${e.id}" aria-label="Remove ${esc(e.name)}">${ic('x')}</button></div>`).join(''):'<span class="cat">No ports selected yet. Use the star on any port card, or load an example.</span><button type="button" class="btn sm" id="fwExample">Load a web server example</button>';
+  const out=$('#fwOut');
+  if(src===null){out.innerHTML='<div class="verdict bad">That source is not a valid IP or CIDR. Try 10.0.0.0/8, 203.0.113.7 or any.</div>';return}
+  if(!list.length){out.innerHTML='<p class="cat" style="margin-top:14px">Rules appear here once you select ports.</p>';return}
+  let h='';
+  const risky=list.filter(e=>(src==='any'&&e.exp!=='pub')||e.sec==='D');
+  if(risky.length) h+=`<div class="warn int">${ic('warn')}<div>Check before applying: ${risky.map(e=>`${esc(e.name)} (${e.sec==='D'?'deprecated or insecure':EXP[e.exp].toLowerCase()})`).join(', ')}.</div></div>`;
+  const lines=[...new Set(list.flatMap(e=>rules(fwTool,e,src)))];
+  if(fwTool==='fwd') lines.push('sudo firewall-cmd --reload');
+  h+=codeBlock(lines.join('\n'),`${lines.length} command${lines.length>1?'s':''}`);
+  if(fwTool==='ufw') h+='<div class="warn lim">'+ic('warn')+'<div>Allow SSH before running "ufw enable" on a remote host. Ports published by Docker bypass ufw rules; bind them to 127.0.0.1 or filter in the DOCKER-USER chain.</div></div>';
+  if(fwTool==='ipt') h+='<p class="cat">These rules only allow traffic. They restrict access when the INPUT policy or a later rule drops everything else, and they need to be saved to survive a reboot.</p>';
+  out.innerHTML=h;
+}
+function saveBasket(){ store.set('pa-basket',[...basket]); $('#fwCount').textContent=basket.size; drawFirewall() }
+function toggleStar(id){
+  basket.has(id)?basket.delete(id):basket.add(id); saveBasket(); renderResults();
+  toast(basket.has(id)?`${BY[id].name} added to firewall builder`:`${BY[id].name} removed`);
+  if(current===id) renderDrawer();
+}
+function initFirewall(){
+  segment($('#fwTool'),[['ufw','ufw'],['ipt','iptables'],['fwd','firewalld'],['win','PowerShell']],()=>fwTool,v=>{fwTool=v;drawFirewall()});
+  $('#src').oninput=drawFirewall;
+  $('#fwClear').onclick=()=>{basket.clear();saveBasket();renderResults()};
+  $('#fwList').addEventListener('click',ev=>{if(ev.target.id==='fwExample'){['ssh','http','https','postgres'].forEach(i=>basket.add(i));saveBasket();renderResults()}});
+  saveBasket();
+}
+
+/* ---------- drawer ---------- */
+let current=null, opener=null, host='localhost', osTab='nix';
+function commands(e){
+  const p=e.range?e.range.join('-'):String(e.first), h=host, udp=e.t==='U', both=e.t==='B';
+  const portList=e.range?p:e.nums.join(',');
+  const out=[];
+  if(osTab==='nix'){
+    out.push(['Scan the port',nmapCmd(e,h)]);
+    out.push(['Test reachability'+(udp?' (UDP results are only indicative)':''),`nc -zv${udp?'u':''} ${h} ${p}`+(both?`\nnc -zvu ${h} ${p}`:'')]);
+    out.push(['Which local process owns it',`sudo lsof -i :${p}`]);
+    out.push(['Listening sockets (Linux)',e.range?`sudo ss -tulpn 'sport >= :${e.range[0]} and sport <= :${e.range[1]}'`:`sudo ss -tulpn | grep -E ':(${e.nums.join('|')})\\b'`]);
+    if(e.probe) out.push(['Service check',e.probe.replace(/\{h\}/g,h).replace(/\{p\}/g,p)]);
+    if(e.tls) out.push(['Inspect the TLS certificate',`openssl s_client -connect ${h}:${e.id==='harbor'||e.id==='gitlab'?443:p} -servername ${h}`]);
+    else if(e.starttls) out.push(['Test STARTTLS upgrade',`openssl s_client -starttls ${e.starttls} -connect ${h}:${p}`]);
+  } else if(osTab==='win'){
+    if(!udp&&!e.range) out.push(['Test reachability (TCP)',e.nums.map(x=>`Test-NetConnection -ComputerName ${h} -Port ${x}`).join('\n')]);
+    out.push(['Which process owns it',(e.range?[p]:e.nums).map(x=>`netstat -ano | findstr :${x}`).join('\n')]);
+    out.push([udp?'Local UDP endpoints':'Local listeners',`${udp?'Get-NetUDPEndpoint':'Get-NetTCPConnection -State Listen'} -LocalPort ${e.range?`(${e.range[0]}..${e.range[1]})`:e.nums.join(',')} -ErrorAction SilentlyContinue`]);
+    out.push(['Allow from a private network',rules('win',e,'10.0.0.0/8').join('\n')]);
+  } else {
+    if(e.sec==='D') out.push(['Block it (recommended)',(e.range?[p]:e.nums).flatMap(x=>protos(e).map(pr=>`sudo ufw deny ${x}/${pr}`)).join('\n')]);
+    else if(e.exp==='pub') out.push(['ufw: allow from anywhere',rules('ufw',e,'any').join('\n')]);
+    out.push(['ufw: allow a trusted subnet only',rules('ufw',e,'10.0.0.0/8').join('\n')]);
+    out.push(['iptables: allow a trusted subnet',rules('ipt',e,'10.0.0.0/8').join('\n')]);
+    out.push(['firewalld: allow a trusted subnet',[...rules('fwd',e,'10.0.0.0/8'),'sudo firewall-cmd --reload'].join('\n')]);
+  }
+  return out.map(([l,c])=>codeBlock(c,l)).join('');
+}
+function practices(e){
+  const t=[...(e.tips||[])];
+  if(e.sec==='D') t.push('Plan removal and block the port at every network boundary until then.');
+  if(e.sec==='P') t.push(e.secure||(e.alt?`Move clients to ${BY[e.alt].name} (${BY[e.alt].ports}).`:'Wrap traffic in TLS, SSH or a VPN when it leaves the host.'));
+  if(e.exp==='int') t.push('Bind to localhost or a private interface and deny inbound traffic by default.');
+  if(e.exp==='lim') t.push('Allowlist source ranges, or publish through a VPN or authenticating proxy.');
+  if(e.exp==='pub') t.push('Patch promptly, monitor logs and rate limit abusive clients.');
+  if(e.sec==='E') t.push('Verify certificates or keys on both ends and rotate them before expiry.');
+  return [...new Set(t)];
+}
+function comparison(e){
+  const card=(x,cur)=>`<${cur?'div':'button type="button" data-open="'+x.id+'"'} class="cmp ${cur?'cur':''}"><span class="mono">${x.ports}</span><b>${esc(x.name)}</b><span>${sBadge(x)} ${tBadge(x)}</span><small>${esc(x.desc)}</small></${cur?'div':'button'}>`;
+  let alt=e.alt&&BY[e.alt];
+  const others=DB.filter(x=>x.alt===e.id&&(!alt||x.id!==alt.id));
+  if(!alt&&others.length) alt=others[0];
+  if(alt){
+    const pair=[e,alt].sort((a,b)=>(a.sec==='E')-(b.sec==='E'));
+    const more=others.filter(x=>x.id!==alt.id);
+    return `<h3>${pair[0].sec!=='E'&&pair[1].sec==='E'?'Plaintext and encrypted counterpart':'Related alternative'}</h3><div class="compare">${pair.map(x=>card(x,x===e)).join('')}</div>${e.sec!=='E'&&e.secure?`<p class="cat">${esc(e.secure)}</p>`:''}${more.length?`<div class="jumps">${more.map(x=>`<button type="button" class="jump" data-open="${x.id}">Also: ${esc(x.name)} ${x.ports}</button>`).join('')}</div>`:''}`;
+  }
+  const other = e.sec==='E' ? `<div class="cmp"><b>Plaintext counterpart</b><small>None catalogued. This service is listed as encrypted by default.</small></div>`
+    : `<div class="cmp"><span class="badge s E">${ic('lock')}How to encrypt</span><small>${esc(e.secure||'No dedicated TLS port. Tunnel it through SSH, WireGuard or a TLS proxy.')}</small></div>`;
+  return `<h3>Plaintext and encrypted options</h3><div class="compare">${card(e,true)}${other}</div>`;
+}
+function renderDrawer(){
+  const e=BY[current];
+  $('#dhead').innerHTML=`<div style="flex:1;min-width:0"><div class="num">${e.ports.replace(/\//g,'<wbr>/')}</div><h2 id="dTitle" style="margin-top:6px">${esc(e.name)}</h2><div class="frow" style="gap:6px;margin-top:6px">${tBadge(e)}${sBadge(e)}<span class="cat">${CATS[e.cat].n}</span></div></div>
+    <button type="button" class="btn sm" data-star="${e.id}">${ic('star')}${basket.has(e.id)?'Saved':'Save'}</button><button type="button" class="icon-btn" id="dclose" aria-label="Close details">${ic('x')}</button>`;
+  const msg={int:'Never expose this to the internet. Keep it on localhost or a private network.',lim:'Restrict access to trusted addresses, a VPN or an authenticating proxy.',pub:'This is commonly internet-facing. Harden and monitor it.'}[e.exp];
+  const same=DB.filter(x=>x.id!==e.id&&e.nums.some(p=>matches(x,p)));
+  $('#dbody').innerHTML=`<section><p style="margin:0">${esc(e.desc)}</p><div class="warn ${e.sec==='D'?'int':e.exp}">${ic('warn')}<div><b>${e.sec==='D'?'Deprecated or insecure':EXP[e.exp]}.</b> ${msg}</div></div></section>
+    <section>${comparison(e)}</section>
+    <section><h3>Diagnostic commands</h3><div class="frow"><div class="seg" id="osTab">${[['nix','Linux / macOS'],['win','Windows'],['fw','Firewall']].map(([k,l])=>`<button type="button" data-os="${k}" aria-pressed="${osTab===k}">${l}</button>`).join('')}</div></div>
+      <label class="clabel" for="host">Target host</label><input class="input mono" id="host" value="${esc(host)}" autocomplete="off" spellcheck="false"><div id="cmds">${commands(e)}</div><p class="cat">Scan only systems you are authorised to test.</p></section>
+    <section><h3>Security best practices</h3><ul class="tips">${practices(e).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></section>
+    ${e.change?`<section><h3>Change the default port</h3>${codeBlock(e.change)}</section>`:''}
+    ${same.length?`<section><h3>Also uses the same port</h3><div class="listing" style="margin:0">${same.map(x=>rowBtn(x)).join('')}</div></section>`:''}`;
+}
+function openDrawer(id, from){
+  if(!BY[id]) return;
+  if(!current) opener = from&&from.matches('article') ? from.querySelector('.primary') : from||document.activeElement;
+  current=id; renderDrawer(); $('#overlay').classList.add('open'); $('#app').inert=true; document.body.style.overflow='hidden';
+  $('#dbody').scrollTop=0; setTimeout(()=>{const c=$('#dclose');c&&c.focus()},60);
+}
+function closeDrawer(){
+  if(!current) return; const id=current; current=null;
+  $('#overlay').classList.remove('open'); $('#app').inert=false; document.body.style.overflow='';
+  const back = opener&&opener.isConnected ? opener : document.querySelector(`#app [data-open="${id}"]`); back&&back.focus&&back.focus({preventScroll:true});
+}
+
+/* ---------- global events ---------- */
+document.addEventListener('click', ev => {
+  const c=ev.target.closest('[data-copy]'); if(c){const pre=c.parentNode.querySelector('pre');copy(pre.textContent,pre);return}
+  const s=ev.target.closest('[data-star]'); if(s){ev.stopPropagation();toggleStar(s.dataset.star);return}
+  const nm=ev.target.closest('[data-nmap]'); if(nm){copy(nmapCmd(BY[nm.dataset.nmap],'localhost'));return}
+  const os=ev.target.closest('[data-os]'); if(os){osTab=os.dataset.os;document.querySelectorAll('[data-os]').forEach(b=>b.setAttribute('aria-pressed',b===os));$('#cmds').innerHTML=commands(BY[current]);return}
+  if(ev.target.closest('#dclose')||ev.target.id==='scrim'){closeDrawer();return}
+  const o=ev.target.closest('[data-open]'); if(o) openDrawer(o.dataset.open,o);
+});
+document.addEventListener('input', ev => {
+  if(ev.target.id!=='host') return;
+  const v=ev.target.value.trim();
+  host=/^[A-Za-z0-9._:\[\]][A-Za-z0-9._:\[\]-]{0,252}$/.test(v)?v:'localhost';
+  $('#cmds').innerHTML=commands(BY[current]);
+});
+document.addEventListener('keydown', ev => {
+  if(ev.key==='Escape'&&current){closeDrawer();return}
+  const k=(ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='k';
+  if(k||(ev.key==='/'&&!current&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))){ev.preventDefault();closeDrawer();focusSearch()}
+});
+function focusSearch(){ if(location.hash!=='#explore') location.hash='explore'; route(); setTimeout(()=>{$('#q').focus();$('#q').select()},30) }
+const VIEWS=['explore','spectrum','topology','conflicts','firewall'];
+function route(){
+  const h=location.hash.slice(1), v=VIEWS.includes(h)?h:'explore';
+  VIEWS.forEach(k=>$('#v-'+k).hidden=k!==v);
+  document.querySelectorAll('#nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+}
+addEventListener('hashchange',()=>{closeDrawer();route();scrollTo({top:0,behavior:'instant'})});
+paintTheme(); initExplore(); initFirewall(); renderResults(); initSpectrum(); initTopo(); initConflicts(); route();
+</script>
+</body></html>
